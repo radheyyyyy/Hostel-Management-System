@@ -1,39 +1,84 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Admin Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal Login | Hostel Management System</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <main class="container">
-    <h2>Admin Login</h2>
+<body class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-icon">🛡️</div>
+      <h2>Warden / Admin Login</h2>
+      <p>Enter your authorized staff credentials to continue</p>
+    </div>
+
     <form id="adminLoginForm">
-      <label>Username
-        <input type="text" id="username" required />
-      </label>
-      <label>Password
-        <input type="password" id="password" required />
-      </label>
-      <button type="submit">Login</button>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="e.g. admin or radhey" required autofocus />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div style="position: relative;">
+          <input type="password" id="password" placeholder="Enter your password" required />
+          <button type="button" id="togglePass" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; font-size: 14px;">👁️</button>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
+        Sign In to Admin Console
+      </button>
     </form>
-    <div id="msg" class="msg"></div>
-  </main>
+
+    <div class="demo-credentials">
+      <p><strong>Demo Admin Credentials:</strong></p>
+      <p>Username: <code>admin</code> or <code>radhey</code></p>
+      <p>Password: <code>admin123</code></p>
+    </div>
+
+    <div style="text-align: center; margin-top: 24px; font-size: 13.5px;">
+      <a href="index.html" style="color: var(--text-muted); text-decoration: none;">← Back to Main Campus Portal</a>
+      <span style="margin: 0 8px; color: var(--border);">|</span>
+      <a href="student-login.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">Student Portal</a>
+    </div>
+  </div>
 
   <script src="frontend.js"></script>
   <script>
-    const adminForm = document.getElementById('adminLoginForm');
-    adminForm.addEventListener('submit', async (e) => {
+    // Password visibility toggle
+    const passInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('togglePass');
+    toggleBtn.addEventListener('click', () => {
+      const isPass = passInput.type === 'password';
+      passInput.type = isPass ? 'text' : 'password';
+      toggleBtn.textContent = isPass ? '🙈' : '👁️';
+    });
+
+    const form = document.getElementById('adminLoginForm');
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const username = document.getElementById('username').value;
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verifying credentials...';
+
+      const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
+
       const res = await apiPost('/api/admin/login', { username, password });
-      if (res && res.token) {
-        // store token in localStorage for demo
-        localStorage.setItem('adminToken', res.token);
-        location.href = 'admin-dashboard.html';
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Sign In to Admin Console';
+
+      if (res && res.success) {
+        setAdmin(res.admin, res.token);
+        showToast('Welcome back, ' + (res.admin.full_name || res.admin.username), 'success');
+        setTimeout(() => {
+          location.href = 'admin-dashboard.html';
+        }, 600);
       } else {
-        showMsg('msg', res?.message || 'Login failed', true);
+        showToast(res?.message || 'Invalid username or password', 'error');
       }
     });
   </script>

@@ -1,33 +1,84 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Student Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Resident Login | Hostel Management System</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <main class="container">
-    <h2>Student Login</h2>
-    <form id="studentForm">
-      <label>Student ID
-        <input type="text" id="student_id" required />
-      </label>
-      <button type="submit">View My Info</button>
+<body class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-icon">🎓</div>
+      <h2>Student Resident Login</h2>
+      <p>Access your allocated hostel room, dues & leaves</p>
+    </div>
+
+    <form id="studentLoginForm">
+      <div class="form-group">
+        <label for="student_id">Student ID / Roll No</label>
+        <input type="text" id="student_id" placeholder="e.g. S001, S002, S003" required autofocus />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div style="position: relative;">
+          <input type="password" id="password" placeholder="Enter student password" required />
+          <button type="button" id="togglePass" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; font-size: 14px;">👁️</button>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
+        Sign In to Student Portal
+      </button>
     </form>
-    <div id="studentMsg" class="msg"></div>
-  </main>
+
+    <div class="demo-credentials">
+      <p><strong>Demo Student Accounts:</strong></p>
+      <p>Student ID: <code>S001</code> (Shivaji Hostel) or <code>S002</code> (Sawaran Hostel)</p>
+      <p>Password: <code>student123</code></p>
+    </div>
+
+    <div style="text-align: center; margin-top: 24px; font-size: 13.5px;">
+      <a href="index.html" style="color: var(--text-muted); text-decoration: none;">← Back to Main Campus Portal</a>
+      <span style="margin: 0 8px; color: var(--border);">|</span>
+      <a href="admin-login.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">Warden Portal</a>
+    </div>
+  </div>
 
   <script src="frontend.js"></script>
   <script>
-    document.getElementById('studentForm').addEventListener('submit', async (e) => {
+    // Password visibility toggle
+    const passInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('togglePass');
+    toggleBtn.addEventListener('click', () => {
+      const isPass = passInput.type === 'password';
+      passInput.type = isPass ? 'text' : 'password';
+      toggleBtn.textContent = isPass ? '🙈' : '👁️';
+    });
+
+    const form = document.getElementById('studentLoginForm');
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verifying resident...';
+
       const student_id = document.getElementById('student_id').value.trim();
-      const res = await apiPost('/api/student/login', { student_id });
-      if (res && res.student) {
-        localStorage.setItem('studentData', JSON.stringify(res.student));
-        location.href = 'student-dashboard.html';
+      const password = document.getElementById('password').value;
+
+      const res = await apiPost('/api/student/login', { student_id, password });
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Sign In to Student Portal';
+
+      if (res && res.success && res.student) {
+        setStudent(res.student, res.token);
+        showToast('Login successful! Loading your dashboard...', 'success');
+        setTimeout(() => {
+          location.href = 'student-dashboard.html';
+        }, 600);
       } else {
-        document.getElementById('studentMsg').textContent = res?.message || 'Not found';
+        showToast(res?.message || 'Login failed. Please verify your Student ID and password.', 'error');
       }
     });
   </script>

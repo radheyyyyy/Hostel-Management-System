@@ -1,35 +1,694 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Student Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Resident Portal | Hostel Management System</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="container">
-    <h2>My Details</h2>
-    <div id="studentCard" class="card-plain"></div>
-    <div class="card-row" style="margin-top:12px;">
-      <a class="card" href="notice-list.html">Notices</a>
-      <a class="card" href="maintenance.html">Maintenance</a>
-      <a class="card" href="leave.html">Leave</a>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-icon">🎓</div>
+        <div class="brand-text">
+          <h3>Resident Portal</h3>
+          <span id="hostelPill">Hostel Resident</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a class="nav-item active" data-tab="profile">
+          <span class="icon">👤</span>
+          <span>Room & Profile</span>
+        </a>
+        <a class="nav-item" data-tab="fees">
+          <span class="icon">💳</span>
+          <span>Fees & Dues</span>
+        </a>
+        <a class="nav-item" data-tab="leave">
+          <span class="icon">📝</span>
+          <span>Leave Applications</span>
+        </a>
+        <a class="nav-item" data-tab="maintenance">
+          <span class="icon">🔧</span>
+          <span>Maintenance Tickets</span>
+        </a>
+        <a class="nav-item" data-tab="notices">
+          <span class="icon">📢</span>
+          <span>Hostel Notices</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-badge">
+          <div class="user-avatar" id="studentAvatar">S</div>
+          <div class="user-meta">
+            <h4 id="sidebarStudentName">Student Name</h4>
+            <span id="sidebarStudentId">S001</span>
+          </div>
+        </div>
+        <button id="studentLogoutBtn" class="btn btn-secondary btn-icon" title="Logout">🚪</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Bar Header -->
+      <header class="top-bar">
+        <div class="page-title">
+          <h1 id="tabTitle">Resident Overview</h1>
+          <p id="tabSubtitle">Your hostel allocation and resident status</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button id="refreshStudentBtn" class="btn btn-secondary">🔄 Refresh</button>
+          <a href="index.html" class="btn btn-secondary">🌐 Main Site</a>
+        </div>
+      </header>
+
+      <!-- ========================================== -->
+      <!-- TAB 1: PROFILE & ROOM ALLOCATION           -->
+      <!-- ========================================== -->
+      <section id="pane-profile" class="tab-pane active">
+        <!-- Room Allocation Hero Card -->
+        <div class="card" style="background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: white; border: none;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+            <div>
+              <span class="badge" style="background: rgba(255,255,255,0.2); color: white; margin-bottom: 12px;">Active Resident</span>
+              <h2 id="roomHeading" style="font-size: 28px; font-weight: 800; margin-bottom: 6px;">Room 101</h2>
+              <p id="hostelHeading" style="font-size: 16px; opacity: 0.9;">Shiva ji Boys Hostel - North Wing Campus</p>
+            </div>
+            <div style="text-align: right;">
+              <span style="font-size: 13px; opacity: 0.8;">Monthly Rent</span>
+              <div id="roomRent" style="font-size: 24px; font-weight: 800;">₹3,000 / mo</div>
+              <span id="roomTypeBadge" class="badge" style="background: white; color: var(--primary); margin-top: 6px;">Standard Non-AC</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+          <!-- Resident Personal Info -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Resident Information</h3>
+              <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Details</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 14px; font-size: 14px;">
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">STUDENT ID / ROLL NO</strong> <span id="pId">-</span></div>
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">FULL NAME</strong> <span id="pName">-</span></div>
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">COLLEGE EMAIL</strong> <span id="pEmail">-</span></div>
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">CONTACT PHONE</strong> <span id="pPhone">-</span></div>
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">BLOOD GROUP</strong> <span id="pBloodGroup" class="badge badge-neutral">-</span></div>
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">PERMANENT RESIDENTIAL ADDRESS</strong> <span id="pAddress">-</span></div>
+            </div>
+          </div>
+
+          <!-- Guardian & Emergency Contacts -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Emergency & Guardian Contacts</h3>
+              <button class="btn btn-secondary btn-sm" onclick="openChangePasswordModal()">Change Password</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 14px; font-size: 14px;">
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">PARENT / GUARDIAN NAME</strong> <span id="pParentName">-</span></div>
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">PARENT MOBILE NUMBER</strong> <span id="pParentPhone">-</span></div>
+              <div><strong style="color:var(--text-muted); font-size:12px; display:block;">LOCAL EMERGENCY CONTACT</strong> <span id="pEmergency">-</span></div>
+              <div style="margin-top: 10px; padding: 14px; background: var(--surface-alt); border-radius: var(--radius-sm); border: 1px dashed var(--border);">
+                <strong style="color:var(--primary); font-size:13px; display:block; margin-bottom:4px;">Campus Safety Protocol</strong>
+                <p style="font-size:12px; color:var(--text-muted);">In case of medical emergencies or outstation travel approvals, authorities will notify your registered guardian number.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: FEES & DUES                         -->
+      <!-- ========================================== -->
+      <section id="pane-fees" class="tab-pane">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Total Outstanding Dues</span>
+              <div class="stat-icon rose">💳</div>
+            </div>
+            <div class="stat-value" id="studentPendingDues">₹0.00</div>
+            <div class="stat-footer">Must be cleared before semester exams</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Paid Transactions</span>
+              <div class="stat-icon emerald">✓</div>
+            </div>
+            <div class="stat-value" id="studentPaidTotal">₹0.00</div>
+            <div class="stat-footer">Verified hostel invoices</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Fee Invoices & Payment Ledger</h3>
+              <span class="card-subtitle">Hostel rent, mess fees, and electricity bills</span>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table id="studentFeesTable">
+              <thead>
+                <tr>
+                  <th>Invoice ID</th>
+                  <th>Fee Description</th>
+                  <th>Amount</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th>Payment Ref</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: LEAVE APPLICATIONS                  -->
+      <!-- ========================================== -->
+      <section id="pane-leave" class="tab-pane">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+          <!-- Apply Form -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Apply for Outstation Leave</h3>
+            </div>
+            <form id="applyLeaveForm">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="lFrom">Departure Date *</label>
+                  <input type="date" id="lFrom" required />
+                </div>
+                <div class="form-group">
+                  <label for="lTo">Return Date *</label>
+                  <input type="date" id="lTo" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="lReason">Reason for Leave *</label>
+                <textarea id="lReason" placeholder="e.g. Attending cousin marriage / Family visit / Medical checkup..." required></textarea>
+              </div>
+              <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" id="lParentConsent" checked required style="width: auto;" />
+                <label for="lParentConsent" style="margin-bottom:0; font-size:12.5px;">I confirm that my parents/guardian are informed and agree with this leave request.</label>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Leave Application</button>
+            </form>
+          </div>
+
+          <!-- Past Leaves Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">My Leave Applications History</h3>
+            </div>
+            <div class="table-responsive">
+              <table id="studentLeavesTable">
+                <thead>
+                  <tr>
+                    <th>Duration</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Warden Remarks</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 4: MAINTENANCE TICKETS                 -->
+      <!-- ========================================== -->
+      <section id="pane-maintenance" class="tab-pane">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+          <!-- Report Issue Form -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Report Hostel Maintenance Issue</h3>
+            </div>
+            <form id="reportIssueForm">
+              <div class="form-group">
+                <label for="mCategory">Issue Category *</label>
+                <select id="mCategory" required>
+                  <option value="Electrical">Electrical (Fan, Light, Switchboard)</option>
+                  <option value="Plumbing">Plumbing (Tap, Shower, Drainage)</option>
+                  <option value="Carpentry">Carpentry (Door, Bed, Cupboard Lock)</option>
+                  <option value="Wi-Fi">Wi-Fi & Internet Connectivity</option>
+                  <option value="Housekeeping">Housekeeping & Deep Cleaning</option>
+                  <option value="Other">Other Miscellaneous Issue</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="mDescription">Detailed Description *</label>
+                <textarea id="mDescription" placeholder="Describe where and what the problem is in your room..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Dispatch Repair Request 🔧</button>
+            </form>
+          </div>
+
+          <!-- My Tickets Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">My Maintenance Tickets</h3>
+            </div>
+            <div class="table-responsive">
+              <table id="studentMaintenanceTable">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Reported Date</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 5: HOSTEL NOTICES                      -->
+      <!-- ========================================== -->
+      <section id="pane-notices" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Campus & Hostel Bulletin Board</h3>
+              <span class="card-subtitle">Official notifications from warden and administration</span>
+            </div>
+          </div>
+          <div id="studentNoticesList" style="display: flex; flex-direction: column; gap: 16px;"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: UPDATE CONTACT PROFILE              -->
+  <!-- ========================================== -->
+  <div id="editProfileModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Update Contact & Emergency Information</h3>
+        <button class="modal-close" onclick="closeModal('editProfileModal')">✕</button>
+      </div>
+      <form id="editProfileForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>My Phone Number</label>
+            <input type="tel" id="upPhone" placeholder="Mobile Number" required />
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Parent Phone Number</label>
+              <input type="tel" id="upParentPhone" placeholder="Parent phone" required />
+            </div>
+            <div class="form-group">
+              <label>Emergency Contact</label>
+              <input type="tel" id="upEmergency" placeholder="Emergency contact" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Permanent Residential Address</label>
+            <textarea id="upAddress" placeholder="Full residential address" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('editProfileModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
     </div>
-    <button id="logout" style="margin-top: 20px;">Logout</button>
-  </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: CHANGE PASSWORD                     -->
+  <!-- ========================================== -->
+  <div id="changePassModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Change Resident Password</h3>
+        <button class="modal-close" onclick="closeModal('changePassModal')">✕</button>
+      </div>
+      <form id="changePassForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Current Password *</label>
+            <input type="password" id="cpCurrent" required />
+          </div>
+          <div class="form-group">
+            <label>New Password *</label>
+            <input type="password" id="cpNew" minlength="4" required />
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password *</label>
+            <input type="password" id="cpConfirm" minlength="4" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('changePassModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script src="frontend.js"></script>
   <script>
-    const data = JSON.parse(localStorage.getItem('studentData') || 'null');
-    if (!data) location.href = 'student-login.html';
-    const card = document.getElementById('studentCard');
-    card.innerHTML = `
-      <p><strong>ID:</strong> ${data.student_id}</p>
-      <p><strong>Name:</strong> ${data.name}</p>
-      <p><strong>Phone:</strong> ${data.phone || 'N/A'}</p>
-      <p><strong>Hostel:</strong> ${data.hostel_name}</p>
-      <p><strong>Room:</strong> ${data.room_number || 'N/A'}</p>
-    `;
-    document.getElementById('logout').onclick = ()=>{ localStorage.removeItem('studentData'); location.href='student-login.html'; };
+    // Verify Resident Session
+    let student = getStudent();
+    if (!student) {
+      location.href = 'student-login.html';
+    }
+
+    document.getElementById('studentLogoutBtn').addEventListener('click', logoutStudent);
+
+    // Sync student profile to DOM
+    function renderStudentHeader() {
+      document.getElementById('sidebarStudentName').textContent = student.name;
+      document.getElementById('sidebarStudentId').textContent = student.student_id;
+      document.getElementById('studentAvatar').textContent = student.name[0].toUpperCase();
+      document.getElementById('hostelPill').textContent = student.hostel_name || 'Hostel Resident';
+
+      // Profile View
+      document.getElementById('roomHeading').textContent = student.room_number ? `Room ${student.room_number} (Floor ${student.floor || '1'})` : 'Room Allocation Pending';
+      document.getElementById('hostelHeading').textContent = student.hostel_name;
+      document.getElementById('roomRent').textContent = student.monthly_rent ? formatCurrency(student.monthly_rent) + ' / mo' : 'Standard Rate';
+      document.getElementById('roomTypeBadge').textContent = (student.room_type || 'Standard').replace(/_/g, ' ').toUpperCase();
+
+      document.getElementById('pId').textContent = student.student_id;
+      document.getElementById('pName').textContent = student.name;
+      document.getElementById('pEmail').textContent = student.email || 'None on record';
+      document.getElementById('pPhone').textContent = student.phone || 'Not specified';
+      document.getElementById('pBloodGroup').textContent = student.blood_group || 'O+';
+      document.getElementById('pAddress').textContent = student.address || 'Address not updated';
+
+      document.getElementById('pParentName').textContent = student.parent_name || 'Not provided';
+      document.getElementById('pParentPhone').textContent = student.parent_phone || 'Not provided';
+      document.getElementById('pEmergency').textContent = student.emergency_contact || 'Not provided';
+    }
+
+    // Tabs switching
+    const tabHeaders = {
+      profile: { title: 'Room & Resident Profile', sub: 'Your hostel allocation, guardian info, and resident status' },
+      fees: { title: 'Fees & Invoices', sub: 'Review outstanding room rent, mess charges, and payment receipts' },
+      leave: { title: 'Outstation Leave Pass', sub: 'Apply for home visits, holidays, or emergency leaves' },
+      maintenance: { title: 'Maintenance & Repairs', sub: 'Report electrical, plumbing, or facility issues in your room' },
+      notices: { title: 'Notice Bulletin', sub: 'Important hostel announcements and campus directives' }
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-pane').forEach(el => {
+        el.classList.toggle('active', el.id === 'pane-' + tabId);
+      });
+      const meta = tabHeaders[tabId] || { title: 'Resident Portal', sub: '' };
+      document.getElementById('tabTitle').textContent = meta.title;
+      document.getElementById('tabSubtitle').textContent = meta.sub;
+
+      if (tabId === 'fees') loadStudentFees();
+      if (tabId === 'leave') loadStudentLeaves();
+      if (tabId === 'maintenance') loadStudentMaintenance();
+      if (tabId === 'notices') loadStudentNotices();
+    }
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => switchTab(item.dataset.tab));
+    });
+
+    document.getElementById('refreshStudentBtn').addEventListener('click', () => {
+      loadStudentFees();
+      loadStudentLeaves();
+      loadStudentMaintenance();
+      loadStudentNotices();
+      showToast('Portal refreshed', 'info');
+    });
+
+    // ===== 1. FEES =====
+    async function loadStudentFees() {
+      const res = await apiGet('/api/fees/student/' + student.student_id);
+      const fees = res?.fees || [];
+
+      let pendingTotal = 0;
+      let paidTotal = 0;
+
+      const tbody = document.querySelector('#studentFeesTable tbody');
+      tbody.innerHTML = '';
+
+      if (!fees.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No fee demands found</td></tr>';
+      } else {
+        fees.forEach(f => {
+          const isPaid = f.status === 'paid';
+          if (isPaid) paidTotal += Number(f.amount);
+          else pendingTotal += Number(f.amount);
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>#${f.id}</td>
+            <td><strong>${f.title}</strong></td>
+            <td><strong>${formatCurrency(f.amount)}</strong></td>
+            <td>${formatDate(f.due_date)}</td>
+            <td><span class="badge ${f.status}">${f.status.toUpperCase()}</span></td>
+            <td>
+              <div style="font-size:12px;">${f.payment_method || '-'}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${f.transaction_id || ''}</div>
+            </td>
+            <td>
+              ${!isPaid ? `<button class="btn btn-primary btn-sm" onclick="payFeeOnline(${f.id}, ${f.amount})">Pay Now 💳</button>` : `<span style="color:var(--success); font-weight:600; font-size:12px;">✓ Paid</span>`}
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById('studentPendingDues').textContent = formatCurrency(pendingTotal);
+      document.getElementById('studentPaidTotal').textContent = formatCurrency(paidTotal);
+    }
+
+    async function payFeeOnline(id, amount) {
+      if (!confirm(`Confirm online payment of ${formatCurrency(amount)} for Fee Invoice #${id}?`)) return;
+      const payment_method = 'Online UPI / NetBanking';
+      const res = await apiPut('/api/fees/' + id + '/pay', { payment_method });
+      if (res && res.success) {
+        showToast('Payment successful! Transaction ID: ' + res.transaction_id, 'success');
+        loadStudentFees();
+      } else {
+        showToast(res?.error || 'Payment failed', 'error');
+      }
+    }
+
+    // ===== 2. LEAVES =====
+    async function loadStudentLeaves() {
+      const res = await apiGet('/api/leaves/mine/' + student.student_id);
+      const leaves = res?.leaves || [];
+
+      const tbody = document.querySelector('#studentLeavesTable tbody');
+      tbody.innerHTML = '';
+      if (!leaves.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No past leave requests found</td></tr>';
+        return;
+      }
+
+      leaves.forEach(l => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${formatDate(l.from_date)}</strong> to <strong>${formatDate(l.to_date)}</strong></td>
+          <td>${l.reason}</td>
+          <td><span class="badge ${l.status}">${l.status.toUpperCase()}</span></td>
+          <td>${l.admin_remarks || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('applyLeaveForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        student_id: student.student_id,
+        from_date: document.getElementById('lFrom').value,
+        to_date: document.getElementById('lTo').value,
+        reason: document.getElementById('lReason').value.trim()
+      };
+
+      const res = await apiPost('/api/leaves', body);
+      if (res && res.success) {
+        showToast('Leave application submitted to warden!', 'success');
+        document.getElementById('applyLeaveForm').reset();
+        document.getElementById('lParentConsent').checked = true;
+        loadStudentLeaves();
+      } else {
+        showToast(res?.error || 'Failed to submit leave', 'error');
+      }
+    });
+
+    // ===== 3. MAINTENANCE =====
+    async function loadStudentMaintenance() {
+      const res = await apiGet('/api/maintenance/mine/' + student.student_id);
+      const tickets = res?.tickets || [];
+
+      const tbody = document.querySelector('#studentMaintenanceTable tbody');
+      tbody.innerHTML = '';
+      if (!tickets.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No maintenance tickets raised</td></tr>';
+        return;
+      }
+
+      tickets.forEach(t => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${t.category}</strong></td>
+          <td>
+            <div>${t.description}</div>
+            ${t.admin_remarks ? `<div style="font-size:12px; color:var(--primary); margin-top:2px;">Warden note: ${t.admin_remarks}</div>` : ''}
+          </td>
+          <td><span class="badge ${t.status}">${t.status.toUpperCase()}</span></td>
+          <td>${formatDate(t.created_at)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('reportIssueForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        student_id: student.student_id,
+        category: document.getElementById('mCategory').value,
+        description: document.getElementById('mDescription').value.trim()
+      };
+
+      const res = await apiPost('/api/maintenance', body);
+      if (res && res.success) {
+        showToast('Complaint reported to maintenance staff!', 'success');
+        document.getElementById('reportIssueForm').reset();
+        loadStudentMaintenance();
+      } else {
+        showToast(res?.error || 'Failed to file complaint', 'error');
+      }
+    });
+
+    // ===== 4. NOTICES =====
+    async function loadStudentNotices() {
+      const res = await apiGet('/api/notices?hostel_id=' + (student.hostel_id || ''));
+      const list = res?.notices || [];
+
+      const container = document.getElementById('studentNoticesList');
+      container.innerHTML = '';
+      if (!list.length) {
+        container.innerHTML = '<p style="text-align:center; color:var(--text-muted);">No notices posted yet</p>';
+        return;
+      }
+
+      list.forEach(n => {
+        const div = document.createElement('div');
+        div.style.padding = '18px';
+        div.style.borderRadius = 'var(--radius-sm)';
+        div.style.border = '1px solid var(--border)';
+        div.style.background = 'var(--surface-alt)';
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h4 style="font-size:16px; font-weight:700;">${n.title}</h4>
+            <span class="badge ${n.priority === 'urgent' ? 'badge-danger' : n.priority === 'important' ? 'badge-warning' : 'badge-neutral'}">${n.priority.toUpperCase()}</span>
+          </div>
+          <p style="font-size:14px; color:var(--text-secondary); margin-bottom:12px;">${n.body}</p>
+          <div style="font-size:12px; color:var(--text-muted);">
+            Broadcast: <strong>${n.audience === 'all' ? 'All Hostels' : (n.hostel_name || 'Your Hostel')}</strong> | Published on ${formatDate(n.created_at)}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // ===== 5. PROFILE MODAL =====
+    function openEditProfileModal() {
+      document.getElementById('upPhone').value = student.phone || '';
+      document.getElementById('upParentPhone').value = student.parent_phone || '';
+      document.getElementById('upEmergency').value = student.emergency_contact || '';
+      document.getElementById('upAddress').value = student.address || '';
+      openModal('editProfileModal');
+    }
+
+    document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        student_id: student.student_id,
+        phone: document.getElementById('upPhone').value.trim(),
+        parent_phone: document.getElementById('upParentPhone').value.trim(),
+        emergency_contact: document.getElementById('upEmergency').value.trim(),
+        address: document.getElementById('upAddress').value.trim()
+      };
+
+      const res = await apiPut('/api/student/profile', body);
+      if (res && res.success) {
+        showToast('Profile information updated!', 'success');
+        student.phone = body.phone;
+        student.parent_phone = body.parent_phone;
+        student.emergency_contact = body.emergency_contact;
+        student.address = body.address;
+        setStudent(student, localStorage.getItem('studentToken'));
+        renderStudentHeader();
+        closeModal('editProfileModal');
+      } else {
+        showToast(res?.error || 'Failed to update profile', 'error');
+      }
+    });
+
+    // ===== 6. CHANGE PASSWORD MODAL =====
+    function openChangePasswordModal() {
+      document.getElementById('changePassForm').reset();
+      openModal('changePassModal');
+    }
+
+    document.getElementById('changePassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const current_password = document.getElementById('cpCurrent').value;
+      const new_password = document.getElementById('cpNew').value;
+      const confirm_password = document.getElementById('cpConfirm').value;
+
+      if (new_password !== confirm_password) {
+        showToast('New passwords do not match!', 'error');
+        return;
+      }
+
+      const res = await apiPut('/api/student/change-password', {
+        student_id: student.student_id,
+        current_password,
+        new_password
+      });
+
+      if (res && res.success) {
+        showToast('Password successfully changed!', 'success');
+        closeModal('changePassModal');
+      } else {
+        showToast(res?.error || 'Password update failed', 'error');
+      }
+    });
+
+    // Initial render
+    renderStudentHeader();
+    loadStudentFees();
+    loadStudentLeaves();
+    loadStudentMaintenance();
+    loadStudentNotices();
+
+    const urlTab = new URLSearchParams(window.location.search).get('tab');
+    if (urlTab) switchTab(urlTab);
   </script>
 </body>
 </html>

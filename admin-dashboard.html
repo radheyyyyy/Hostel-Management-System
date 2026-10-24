@@ -1,119 +1,1369 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Admin Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Command Center | Hostel Management System</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="container">
-    <h2>Admin Dashboard - Students</h2>
-    <div class="top-actions">
-      <a class="card" href="notices.html">Notices</a>
-      <a class="card" href="maintenance-admin.html">Maintenance</a>
-      <a class="card" href="leaves-admin.html">Leaves</a>
-      <button id="refreshBtn">Refresh</button>
-      <button id="logoutBtn">Logout</button>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-icon">🛡️</div>
+        <div class="brand-text">
+          <h3>Hostel Command</h3>
+          <span>Warden Console</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a class="nav-item active" data-tab="overview">
+          <span class="icon">📊</span>
+          <span>Overview</span>
+        </a>
+        <a class="nav-item" data-tab="students">
+          <span class="icon">👥</span>
+          <span>Students & Allocation</span>
+        </a>
+        <a class="nav-item" data-tab="rooms">
+          <span class="icon">🛏️</span>
+          <span>Hostels & Rooms</span>
+        </a>
+        <a class="nav-item" data-tab="leaves">
+          <span class="icon">📝</span>
+          <span>Leave Approvals</span>
+        </a>
+        <a class="nav-item" data-tab="maintenance">
+          <span class="icon">🔧</span>
+          <span>Maintenance Tickets</span>
+        </a>
+        <a class="nav-item" data-tab="fees">
+          <span class="icon">💳</span>
+          <span>Fees & Invoices</span>
+        </a>
+        <a class="nav-item" data-tab="notices">
+          <span class="icon">📢</span>
+          <span>Notice Board</span>
+        </a>
+        <a class="nav-item" data-tab="attendance">
+          <span class="icon">⏱️</span>
+          <span>Night Attendance</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-badge">
+          <div class="user-avatar" id="adminAvatar">A</div>
+          <div class="user-meta">
+            <h4 id="adminName">Chief Warden</h4>
+            <span id="adminRole">Administrator</span>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn btn-secondary btn-icon" title="Logout">🚪</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Bar Header -->
+      <header class="top-bar">
+        <div class="page-title">
+          <h1 id="tabTitle">Command Overview</h1>
+          <p id="tabSubtitle">Real-time statistics and campus residence monitoring</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button id="refreshBtn" class="btn btn-secondary">🔄 Refresh Data</button>
+          <a href="index.html" class="btn btn-secondary">🌐 View Portal</a>
+        </div>
+      </header>
+
+      <!-- ========================================== -->
+      <!-- TAB 1: OVERVIEW & ANALYTICS                -->
+      <!-- ========================================== -->
+      <section id="pane-overview" class="tab-pane active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Active Residents</span>
+              <div class="stat-icon indigo">👥</div>
+            </div>
+            <div class="stat-value" id="statStudents">-</div>
+            <div class="stat-footer">Across all university hostels</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Bed Occupancy</span>
+              <div class="stat-icon emerald">🛏️</div>
+            </div>
+            <div class="stat-value" id="statOccupancy">-</div>
+            <div class="stat-footer" id="statBedsInfo">- occupied / - available</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Pending Leaves</span>
+              <div class="stat-icon amber">📝</div>
+            </div>
+            <div class="stat-value" id="statPendingLeaves">-</div>
+            <div class="stat-footer">Awaiting warden sanction</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Active Complaints</span>
+              <div class="stat-icon rose">🔧</div>
+            </div>
+            <div class="stat-value" id="statOpenComplaints">-</div>
+            <div class="stat-footer">Pending maintenance resolution</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Pending Dues</span>
+              <div class="stat-icon sky">💳</div>
+            </div>
+            <div class="stat-value" id="statPendingFees">-</div>
+            <div class="stat-footer" id="statCollectedFees">- collected</div>
+          </div>
+        </div>
+
+        <!-- Quick Summary Grids -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px;">
+          <!-- Recent Leaves Preview -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Recent Leave Requests</h3>
+                <span class="card-subtitle">Latest student departure notices</span>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="switchTab('leaves')">View All →</button>
+            </div>
+            <div class="table-responsive">
+              <table id="recentLeavesTable">
+                <thead>
+                  <tr><th>Student</th><th>Dates</th><th>Status</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Open Complaints Preview -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Urgent Maintenance Issues</h3>
+                <span class="card-subtitle">Pending repair tickets</span>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="switchTab('maintenance')">View All →</button>
+            </div>
+            <div class="table-responsive">
+              <table id="recentComplaintsTable">
+                <thead>
+                  <tr><th>Room</th><th>Category</th><th>Issue</th><th>Status</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: STUDENTS MANAGEMENT                 -->
+      <!-- ========================================== -->
+      <section id="pane-students" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Enrolled Students & Bed Allocations</h3>
+              <span class="card-subtitle">Manage student resident profiles, guardians, and room assignments</span>
+            </div>
+            <button class="btn btn-primary" onclick="openAddStudentModal()">+ Register New Student</button>
+          </div>
+
+          <!-- Toolbar Search & Filters -->
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="studentSearch" placeholder="Search by name, ID, phone, or room..." />
+            </div>
+            <select id="studentHostelFilter" style="max-width: 200px;">
+              <option value="">All Hostels</option>
+            </select>
+            <select id="studentStatusFilter" style="max-width: 160px;">
+              <option value="">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="vacated">Vacated</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table id="studentsTable">
+              <thead>
+                <tr>
+                  <th>Student ID</th>
+                  <th>Student Name</th>
+                  <th>Hostel & Room</th>
+                  <th>Contact Details</th>
+                  <th>Parent / Emergency</th>
+                  <th>Pending Dues</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: HOSTELS & ROOMS OCCUPANCY           -->
+      <!-- ========================================== -->
+      <section id="pane-rooms" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Room Inventory & Capacity Guard</h3>
+              <span class="card-subtitle">Track available beds, AC/Non-AC types, and floor occupancy</span>
+            </div>
+            <button class="btn btn-primary" onclick="openAddRoomModal()">+ Add New Room</button>
+          </div>
+
+          <div class="toolbar">
+            <select id="roomHostelFilter" style="max-width: 240px;">
+              <option value="">All Hostels</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table id="roomsTable">
+              <thead>
+                <tr>
+                  <th>Hostel</th>
+                  <th>Room No.</th>
+                  <th>Floor</th>
+                  <th>Type</th>
+                  <th>Capacity</th>
+                  <th>Occupied Beds</th>
+                  <th>Available Beds</th>
+                  <th>Monthly Rent</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 4: LEAVE APPROVALS                     -->
+      <!-- ========================================== -->
+      <section id="pane-leaves" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Student Outstation Leave Applications</h3>
+              <span class="card-subtitle">Review, approve, or reject student leave passes with remarks</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <select id="leavesStatusFilter" style="max-width: 200px;">
+              <option value="">All Applications</option>
+              <option value="pending" selected>Pending Only</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table id="leavesTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Resident</th>
+                  <th>Hostel / Room</th>
+                  <th>Leave Duration</th>
+                  <th>Reason</th>
+                  <th>Parent Phone</th>
+                  <th>Status</th>
+                  <th>Applied On</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 5: MAINTENANCE TICKETS                 -->
+      <!-- ========================================== -->
+      <section id="pane-maintenance" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Hostel Maintenance & Repair Requests</h3>
+              <span class="card-subtitle">Dispatch electrical, plumbing, and carpentry support</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <select id="maintStatusFilter" style="max-width: 200px;">
+              <option value="">All Complaints</option>
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="closed">Closed / Resolved</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table id="maintenanceTable">
+              <thead>
+                <tr>
+                  <th>Ticket ID</th>
+                  <th>Resident</th>
+                  <th>Hostel / Room</th>
+                  <th>Category</th>
+                  <th>Issue Description</th>
+                  <th>Status</th>
+                  <th>Reported At</th>
+                  <th>Update Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 6: FEES & INVOICES                     -->
+      <!-- ========================================== -->
+      <section id="pane-fees" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Fee Demands & Collection Ledger</h3>
+              <span class="card-subtitle">Issue fee notices and record student payments</span>
+            </div>
+            <button class="btn btn-primary" onclick="openCreateFeeModal()">+ Generate Fee Invoice</button>
+          </div>
+
+          <div class="toolbar">
+            <select id="feeStatusFilter" style="max-width: 200px;">
+              <option value="">All Invoices</option>
+              <option value="pending">Pending</option>
+              <option value="paid">Paid</option>
+              <option value="overdue">Overdue</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table id="feesTable">
+              <thead>
+                <tr>
+                  <th>Invoice ID</th>
+                  <th>Student</th>
+                  <th>Fee Title</th>
+                  <th>Amount</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th>Payment Info</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 7: NOTICES MANAGEMENT                  -->
+      <!-- ========================================== -->
+      <section id="pane-notices" class="tab-pane">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px;">
+          <!-- Post Notice Form -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Publish Announcement</h3>
+            </div>
+            <form id="postNoticeForm">
+              <div class="form-group">
+                <label for="noticeTitle">Notice Title</label>
+                <input type="text" id="noticeTitle" placeholder="e.g. Mandatory Hostel Inspection" required />
+              </div>
+              <div class="form-group">
+                <label for="noticeBody">Notice Content / Instructions</label>
+                <textarea id="noticeBody" placeholder="Write full announcement details..." required></textarea>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="noticeAudience">Audience</label>
+                  <select id="noticeAudience" required>
+                    <option value="all">All Hostels (Campus-wide)</option>
+                    <option value="hostel">Specific Hostel Only</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="noticeHostelSelect">Target Hostel</label>
+                  <select id="noticeHostelSelect" disabled>
+                    <option value="">Select Hostel</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="noticePriority">Urgency Level</label>
+                <select id="noticePriority">
+                  <option value="normal">Normal</option>
+                  <option value="important">Important</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Broadcast Announcement 📢</button>
+            </form>
+          </div>
+
+          <!-- Active Notices List -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Live Notice Board</h3>
+            </div>
+            <div id="adminNoticesList" style="display: flex; flex-direction: column; gap: 14px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 8: NIGHT ATTENDANCE                    -->
+      <!-- ========================================== -->
+      <section id="pane-attendance" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Night Curfew Check-in & Biometric Attendance</h3>
+              <span class="card-subtitle">Verify student presence before 10:00 PM curfew</span>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <input type="date" id="attendanceDate" style="max-width: 200px;" />
+            <button class="btn btn-secondary" onclick="loadAttendance()">Load Attendance</button>
+          </div>
+
+          <div class="table-responsive">
+            <table id="attendanceTable">
+              <thead>
+                <tr>
+                  <th>Student ID</th>
+                  <th>Student Name</th>
+                  <th>Hostel / Room</th>
+                  <th>Current Status</th>
+                  <th>Check-In Time</th>
+                  <th>Remarks</th>
+                  <th>Mark Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: ADD / EDIT STUDENT                  -->
+  <!-- ========================================== -->
+  <div id="studentModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="studentModalTitle">Register New Resident Student</h3>
+        <button class="modal-close" onclick="closeModal('studentModal')">✕</button>
+      </div>
+      <form id="studentModalForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Student ID / Roll No *</label>
+              <input type="text" id="mStudentId" placeholder="e.g. S021" required />
+            </div>
+            <div class="form-group">
+              <label>Full Name *</label>
+              <input type="text" id="mStudentName" placeholder="e.g. Rahul Sharma" required />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="mStudentEmail" placeholder="student@csjmu.ac.in" />
+            </div>
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input type="tel" id="mStudentPhone" placeholder="10-digit mobile number" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Assign Hostel *</label>
+              <select id="mStudentHostel" required></select>
+            </div>
+            <div class="form-group">
+              <label>Assign Room (Available Beds)</label>
+              <select id="mStudentRoom">
+                <option value="">Select Room (or Unassigned)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Parent / Guardian Name</label>
+              <input type="text" id="mParentName" placeholder="Father/Mother name" />
+            </div>
+            <div class="form-group">
+              <label>Parent Phone Number</label>
+              <input type="tel" id="mParentPhone" placeholder="Emergency contact phone" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Emergency Contact No.</label>
+              <input type="tel" id="mEmergencyContact" placeholder="Local guardian phone" />
+            </div>
+            <div class="form-group">
+              <label>Blood Group</label>
+              <select id="mBloodGroup">
+                <option value="O+">O+</option>
+                <option value="A+">A+</option>
+                <option value="B+">B+</option>
+                <option value="AB+">AB+</option>
+                <option value="O-">O-</option>
+                <option value="A-">A-</option>
+                <option value="B-">B-</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Permanent Residential Address</label>
+            <textarea id="mAddress" placeholder="Street, City, State, Pincode" style="min-height: 60px;"></textarea>
+          </div>
+
+          <div class="form-group" id="passHelpGroup">
+            <label>Initial Login Password</label>
+            <input type="text" id="mStudentPassword" value="student123" placeholder="Default: student123" />
+            <small style="color: var(--text-muted); font-size: 11px;">Default password is student123. Resident can change this in their portal.</small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('studentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveStudentBtn">Save Resident</button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <h3>Add Student</h3>
-    <form id="addStudentForm" class="grid">
-      <input name="student_id" placeholder="Student ID" required />
-      <input name="name" placeholder="Name" required />
-      <input name="phone" placeholder="Phone" />
-      <select name="hostel_id" id="hostelSelect" required></select>
-      <input name="room_number" placeholder="Room Number" />
-      <button type="submit">Add</button>
-    </form>
+  <!-- ========================================== -->
+  <!-- MODAL: ADD NEW ROOM                        -->
+  <!-- ========================================== -->
+  <div id="roomModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Room to Inventory</h3>
+        <button class="modal-close" onclick="closeModal('roomModal')">✕</button>
+      </div>
+      <form id="roomModalForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Hostel *</label>
+            <select id="rHostelSelect" required></select>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Room Number *</label>
+              <input type="text" id="rRoomNumber" placeholder="e.g. 106, 204" required />
+            </div>
+            <div class="form-group">
+              <label>Floor Number</label>
+              <input type="number" id="rFloor" value="1" min="0" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Total Bed Capacity *</label>
+              <input type="number" id="rCapacity" value="2" min="1" max="6" required />
+            </div>
+            <div class="form-group">
+              <label>Room Type</label>
+              <select id="rRoomType">
+                <option value="standard_non_ac">Standard Non-AC</option>
+                <option value="standard_ac">Standard AC</option>
+                <option value="deluxe_ac">Deluxe AC</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Monthly Rent (₹)</label>
+            <input type="number" id="rRent" value="3000" step="100" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('roomModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Room</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    <h3 style="margin-top:16px;">All Students</h3>
-    <table id="studentsTable">
-      <thead>
-        <tr><th>ID</th><th>Name</th><th>Phone</th><th>Hostel</th><th>Room</th><th>Actions</th></tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </main>
+  <!-- ========================================== -->
+  <!-- MODAL: GENERATE FEE INVOICE                -->
+  <!-- ========================================== -->
+  <div id="feeModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Generate Fee Invoice</h3>
+        <button class="modal-close" onclick="closeModal('feeModal')">✕</button>
+      </div>
+      <form id="feeModalForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Select Resident Student *</label>
+            <select id="fStudentSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label>Fee Title / Description *</label>
+            <input type="text" id="fTitle" placeholder="e.g. Mess Charges - Dec 2026 or Hostel Rent Sem 2" required />
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Amount (₹) *</label>
+              <input type="number" id="fAmount" placeholder="3500" required />
+            </div>
+            <div class="form-group">
+              <label>Payment Due Date *</label>
+              <input type="date" id="fDueDate" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('feeModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script src="frontend.js"></script>
   <script>
-    async function loadHostels(){
+    // Verify Admin Login Session
+    const admin = getAdmin();
+    if (!admin) {
+      location.href = 'admin-login.html';
+    } else {
+      document.getElementById('adminName').textContent = admin.full_name || admin.username;
+      document.getElementById('adminRole').textContent = (admin.role || 'Warden').toUpperCase();
+      document.getElementById('adminAvatar').textContent = (admin.full_name || admin.username)[0].toUpperCase();
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', logoutAdmin);
+
+    // Global Cache
+    let HOSTELS = [];
+    let ROOMS = [];
+    let STUDENTS = [];
+    let editStudentModeId = null;
+
+    // Tabs Switching Logic
+    const tabHeaders = {
+      overview: { title: 'Command Overview', sub: 'Real-time statistics and campus residence monitoring' },
+      students: { title: 'Residents Directory', sub: 'Manage student records, parent contacts, and room allotments' },
+      rooms: { title: 'Rooms & Bed Capacity', sub: 'Monitor occupancy rates, floor allotments, and room specifications' },
+      leaves: { title: 'Leave Sanction Workflow', sub: 'Review pending outstation departure requests and parent consents' },
+      maintenance: { title: 'Maintenance Operations', sub: 'Assign technicians and track hostel repair tickets' },
+      fees: { title: 'Fee Demands & Billing', sub: 'Monitor dues collection and issue monthly mess & room invoices' },
+      notices: { title: 'Campus Announcements', sub: 'Broadcast critical notices to all or specific hostels' },
+      attendance: { title: 'Curfew & Gate Attendance', sub: 'Daily check-in logs and outstation verification' }
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-pane').forEach(el => {
+        el.classList.toggle('active', el.id === 'pane-' + tabId);
+      });
+      const meta = tabHeaders[tabId] || { title: 'Hostel Dashboard', sub: '' };
+      document.getElementById('tabTitle').textContent = meta.title;
+      document.getElementById('tabSubtitle').textContent = meta.sub;
+
+      // Lazy load tab data
+      if (tabId === 'students') loadStudents();
+      if (tabId === 'rooms') loadRooms();
+      if (tabId === 'leaves') loadLeaves();
+      if (tabId === 'maintenance') loadMaintenance();
+      if (tabId === 'fees') loadFees();
+      if (tabId === 'notices') loadNotices();
+      if (tabId === 'attendance') loadAttendance();
+    }
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => switchTab(item.dataset.tab));
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      loadStats();
+      loadStudents();
+      loadRooms();
+      loadLeaves();
+      loadMaintenance();
+      loadFees();
+      loadNotices();
+      showToast('Dashboard synchronized with server', 'info');
+    });
+
+    // ===== 1. OVERVIEW & STATS =====
+    async function loadStats() {
+      const res = await apiGet('/api/admin/stats');
+      if (res && res.stats) {
+        const s = res.stats;
+        document.getElementById('statStudents').textContent = s.total_students;
+        document.getElementById('statOccupancy').textContent = s.occupancy_rate + '%';
+        document.getElementById('statBedsInfo').textContent = `${s.occupied_beds} occupied / ${s.available_beds} beds free`;
+        document.getElementById('statPendingLeaves').textContent = s.pending_leaves;
+        document.getElementById('statOpenComplaints').textContent = s.open_complaints;
+        document.getElementById('statPendingFees').textContent = formatCurrency(s.pending_fees);
+        document.getElementById('statCollectedFees').textContent = formatCurrency(s.collected_fees) + ' collected';
+      }
+    }
+
+    // ===== 2. HOSTELS & ROOMS HELPERS =====
+    async function loadHostels() {
       const res = await apiGet('/api/hostels');
-      const sel = document.getElementById('hostelSelect');
-      sel.innerHTML = '<option value="" disabled selected>Select Hostel</option>';
-      (res?.hostels || []).forEach(h=>{
-        const opt = document.createElement('option');
-        opt.value = h.id; opt.textContent = h.name;
-        sel.appendChild(opt);
+      HOSTELS = res?.hostels || [];
+      
+      // Populate hostel dropdowns
+      const selFilters = [
+        document.getElementById('studentHostelFilter'),
+        document.getElementById('roomHostelFilter'),
+        document.getElementById('noticeHostelSelect'),
+        document.getElementById('mStudentHostel'),
+        document.getElementById('rHostelSelect')
+      ];
+
+      selFilters.forEach(sel => {
+        if (!sel) return;
+        const current = sel.value;
+        sel.innerHTML = sel.id.includes('Filter') ? '<option value="">All Hostels</option>' : '<option value="" disabled selected>Select Hostel</option>';
+        HOSTELS.forEach(h => {
+          const opt = document.createElement('option');
+          opt.value = h.id;
+          opt.textContent = `${h.name} (${h.type === 'girls' ? 'Girls' : 'Boys'})`;
+          sel.appendChild(opt);
+        });
+        if (current) sel.value = current;
       });
     }
 
-    async function loadStudents(){
-      const res = await apiGet('/api/students');
+    async function loadRooms() {
+      const hostelId = document.getElementById('roomHostelFilter').value;
+      const res = await apiGet('/api/rooms' + (hostelId ? '?hostel_id=' + hostelId : ''));
+      ROOMS = res?.rooms || [];
+
+      const tbody = document.querySelector('#roomsTable tbody');
+      tbody.innerHTML = '';
+      if (!ROOMS.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No rooms found</td></tr>';
+        return;
+      }
+
+      ROOMS.forEach(r => {
+        const tr = document.createElement('tr');
+        const isFull = r.available_beds <= 0;
+        tr.innerHTML = `
+          <td><strong>${r.hostel_name}</strong></td>
+          <td><span class="badge badge-neutral">${r.room_number}</span></td>
+          <td>Floor ${r.floor}</td>
+          <td>${r.room_type.replace(/_/g, ' ').toUpperCase()}</td>
+          <td>${r.capacity} Beds</td>
+          <td>${r.occupied_beds}</td>
+          <td><span class="badge ${isFull ? 'badge-danger' : 'badge-success'}">${r.available_beds} beds free</span></td>
+          <td>${formatCurrency(r.monthly_rent)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Update room select in student modal based on selected hostel
+    document.getElementById('mStudentHostel').addEventListener('change', async (e) => {
+      const hostelId = e.target.value;
+      const roomSelect = document.getElementById('mStudentRoom');
+      roomSelect.innerHTML = '<option value="">Select Room (or Unassigned)</option>';
+      if (!hostelId) return;
+
+      const res = await apiGet('/api/rooms?hostel_id=' + hostelId);
+      (res?.rooms || []).forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = `Room ${r.room_number} (Floor ${r.floor}) - ${r.available_beds} free beds (${r.room_type.replace(/_/g, ' ')})`;
+        if (r.available_beds <= 0) opt.disabled = true;
+        roomSelect.appendChild(opt);
+      });
+    });
+
+    // ===== 3. STUDENTS MANAGEMENT =====
+    async function loadStudents() {
+      const search = document.getElementById('studentSearch').value.trim();
+      const hostelId = document.getElementById('studentHostelFilter').value;
+      const status = document.getElementById('studentStatusFilter').value;
+
+      let url = '/api/students?';
+      if (search) url += 'search=' + encodeURIComponent(search) + '&';
+      if (hostelId) url += 'hostel_id=' + hostelId + '&';
+      if (status) url += 'status=' + status + '&';
+
+      const res = await apiGet(url);
+      STUDENTS = res?.students || [];
+
+      // Update student select in Fee modal
+      const fStudentSelect = document.getElementById('fStudentSelect');
+      if (fStudentSelect) {
+        fStudentSelect.innerHTML = '<option value="" disabled selected>Select Student Resident</option>';
+        STUDENTS.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.student_id;
+          opt.textContent = `${s.student_id} - ${s.name} (${s.hostel_name || 'No Hostel'})`;
+          fStudentSelect.appendChild(opt);
+        });
+      }
+
       const tbody = document.querySelector('#studentsTable tbody');
       tbody.innerHTML = '';
-      (res?.students || []).forEach(s=>{
+      if (!STUDENTS.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No student records found</td></tr>';
+        return;
+      }
+
+      STUDENTS.forEach(s => {
         const tr = document.createElement('tr');
+        const dues = Number(s.pending_dues) || 0;
         tr.innerHTML = `
-          <td>${s.student_id}</td>
-          <td>${s.name}</td>
-          <td>${s.phone || ''}</td>
-          <td>${s.hostel_name}</td>
-          <td>${s.room_number || ''}</td>
+          <td><strong>${s.student_id}</strong></td>
           <td>
-            <button class="del" data-id="${s.student_id}">Delete</button>
-            <button class="edit" data-id="${s.student_id}">Edit</button>
+            <div style="font-weight:600;">${s.name}</div>
+            <div style="font-size:12px; color:var(--text-muted);">${s.email || 'No Email'}</div>
+          </td>
+          <td>
+            <div>${s.hostel_name}</div>
+            <span class="badge ${s.room_number ? 'badge-neutral' : 'badge-warning'}">Room ${s.room_number || 'Unallocated'}</span>
+          </td>
+          <td>${s.phone || 'N/A'}</td>
+          <td>
+            <div style="font-size:12px;"><strong>${s.parent_name || 'Guardian'}:</strong> ${s.parent_phone || 'N/A'}</div>
+            <div style="font-size:11px; color:var(--text-muted);">Emerg: ${s.emergency_contact || 'N/A'} (${s.blood_group || 'O+'})</div>
+          </td>
+          <td>
+            <span class="badge ${dues > 0 ? 'badge-danger' : 'badge-success'}">${formatCurrency(dues)}</span>
+          </td>
+          <td><span class="badge ${s.status}">${s.status.toUpperCase()}</span></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary btn-sm" onclick="openEditStudentModal('${s.student_id}')">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.student_id}')">Del</button>
+            </div>
           </td>
         `;
         tbody.appendChild(tr);
       });
+    }
 
-      document.querySelectorAll('button.del').forEach(btn=>{
-        btn.onclick = async () => {
-          const id = btn.dataset.id;
-          if (!confirm('Delete student ' + id + '?')) return;
-          await apiDelete('/api/students/' + encodeURIComponent(id));
-          loadStudents();
-        };
+    document.getElementById('studentSearch').addEventListener('input', loadStudents);
+    document.getElementById('studentHostelFilter').addEventListener('change', loadStudents);
+    document.getElementById('studentStatusFilter').addEventListener('change', loadStudents);
+    document.getElementById('roomHostelFilter').addEventListener('change', loadRooms);
+
+    function openAddStudentModal() {
+      editStudentModeId = null;
+      document.getElementById('studentModalTitle').textContent = 'Register New Resident Student';
+      document.getElementById('studentModalForm').reset();
+      document.getElementById('mStudentId').disabled = false;
+      document.getElementById('passHelpGroup').style.display = 'block';
+      openModal('studentModal');
+    }
+
+    async function openEditStudentModal(id) {
+      editStudentModeId = id;
+      const s = STUDENTS.find(x => x.student_id === id);
+      if (!s) return;
+
+      document.getElementById('studentModalTitle').textContent = 'Edit Resident Details - ' + s.student_id;
+      document.getElementById('mStudentId').value = s.student_id;
+      document.getElementById('mStudentId').disabled = true;
+      document.getElementById('mStudentName').value = s.name;
+      document.getElementById('mStudentEmail').value = s.email || '';
+      document.getElementById('mStudentPhone').value = s.phone || '';
+      document.getElementById('mStudentHostel').value = s.hostel_id;
+      document.getElementById('mParentName').value = s.parent_name || '';
+      document.getElementById('mParentPhone').value = s.parent_phone || '';
+      document.getElementById('mEmergencyContact').value = s.emergency_contact || '';
+      document.getElementById('mBloodGroup').value = s.blood_group || 'O+';
+      document.getElementById('mAddress').value = s.address || '';
+      document.getElementById('passHelpGroup').style.display = 'none';
+
+      // Load rooms for this hostel & select current
+      const roomSelect = document.getElementById('mStudentRoom');
+      roomSelect.innerHTML = '<option value="">Select Room (or Unassigned)</option>';
+      const res = await apiGet('/api/rooms?hostel_id=' + s.hostel_id);
+      (res?.rooms || []).forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = `Room ${r.room_number} (Floor ${r.floor}) - ${r.available_beds} free beds`;
+        if (r.id === s.room_id) opt.selected = true;
+        roomSelect.appendChild(opt);
       });
 
-      document.querySelectorAll('button.edit').forEach(btn=>{
-        btn.onclick = async () => {
-          const id = btn.dataset.id;
-          const row = btn.closest('tr').children;
-          const name = prompt('Name', row[1].innerText);
-          if (name == null) return;
-          const phone = prompt('Phone', row[2].innerText) || '';
-          const room = prompt('Room Number', row[4].innerText) || '';
-          // choose hostel again
-          const resH = await apiGet('/api/hostels');
-          const currentHostel = row[3].innerText;
-          const choice = prompt('Hostel ID (choose):\n' + (resH.hostels.map(h => `${h.id}: ${h.name}${h.name===currentHostel?' (current)':''}`).join('\n')));
-          if (choice == null) return;
-          const hostel_id = Number(choice);
-          await apiPut('/api/students/' + encodeURIComponent(id), { name, phone, room_number: room, hostel_id });
-          loadStudents();
-        };
+      openModal('studentModal');
+    }
+
+    document.getElementById('studentModalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveStudentBtn');
+      saveBtn.disabled = true;
+
+      const body = {
+        student_id: document.getElementById('mStudentId').value.trim(),
+        name: document.getElementById('mStudentName').value.trim(),
+        email: document.getElementById('mStudentEmail').value.trim(),
+        phone: document.getElementById('mStudentPhone').value.trim(),
+        hostel_id: document.getElementById('mStudentHostel').value,
+        room_id: document.getElementById('mStudentRoom').value || null,
+        parent_name: document.getElementById('mParentName').value.trim(),
+        parent_phone: document.getElementById('mParentPhone').value.trim(),
+        emergency_contact: document.getElementById('mEmergencyContact').value.trim(),
+        blood_group: document.getElementById('mBloodGroup').value,
+        address: document.getElementById('mAddress').value.trim(),
+        password: document.getElementById('mStudentPassword').value.trim()
+      };
+
+      let res;
+      if (editStudentModeId) {
+        res = await apiPut('/api/students/' + encodeURIComponent(editStudentModeId), body);
+      } else {
+        res = await apiPost('/api/students', body);
+      }
+
+      saveBtn.disabled = false;
+      if (res && res.success) {
+        showToast(editStudentModeId ? 'Student profile updated!' : 'New student registered successfully!', 'success');
+        closeModal('studentModal');
+        loadStudents();
+        loadStats();
+      } else {
+        showToast(res?.error || 'Failed to save student details', 'error');
+      }
+    });
+
+    async function deleteStudent(id) {
+      if (!confirm(`Are you sure you want to permanently delete student ${id} and all related records?`)) return;
+      const res = await apiDelete('/api/students/' + encodeURIComponent(id));
+      if (res && res.success) {
+        showToast(`Student ${id} removed`, 'success');
+        loadStudents();
+        loadStats();
+      } else {
+        showToast(res?.error || 'Could not delete student', 'error');
+      }
+    }
+
+    // ===== 4. ROOM MODAL =====
+    function openAddRoomModal() {
+      document.getElementById('roomModalForm').reset();
+      openModal('roomModal');
+    }
+
+    document.getElementById('roomModalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        hostel_id: document.getElementById('rHostelSelect').value,
+        room_number: document.getElementById('rRoomNumber').value.trim(),
+        floor: document.getElementById('rFloor').value,
+        capacity: document.getElementById('rCapacity').value,
+        room_type: document.getElementById('rRoomType').value,
+        monthly_rent: document.getElementById('rRent').value
+      };
+
+      const res = await apiPost('/api/rooms', body);
+      if (res && res.success) {
+        showToast('Room added to inventory!', 'success');
+        closeModal('roomModal');
+        loadRooms();
+        loadStats();
+      } else {
+        showToast(res?.error || 'Failed to add room', 'error');
+      }
+    });
+
+    // ===== 5. LEAVE APPROVALS =====
+    async function loadLeaves() {
+      const status = document.getElementById('leavesStatusFilter').value;
+      const res = await apiGet('/api/leaves' + (status ? '?status=' + status : ''));
+      const leaves = res?.leaves || [];
+
+      // Update overview widget
+      const recentTbody = document.querySelector('#recentLeavesTable tbody');
+      if (recentTbody) {
+        recentTbody.innerHTML = '';
+        leaves.slice(0, 5).forEach(l => {
+          const rtr = document.createElement('tr');
+          rtr.innerHTML = `
+            <td><strong>${l.student_name}</strong> (${l.student_id})</td>
+            <td>${formatDate(l.from_date)} - ${formatDate(l.to_date)}</td>
+            <td><span class="badge ${l.status}">${l.status.toUpperCase()}</span></td>
+          `;
+          recentTbody.appendChild(rtr);
+        });
+      }
+
+      const tbody = document.querySelector('#leavesTable tbody');
+      tbody.innerHTML = '';
+      if (!leaves.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">No leave applications matching filter</td></tr>';
+        return;
+      }
+
+      leaves.forEach(l => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>#${l.id}</td>
+          <td>
+            <strong>${l.student_name}</strong>
+            <div style="font-size:12px; color:var(--text-muted);">${l.student_id}</div>
+          </td>
+          <td>${l.hostel_name || ''} <span class="badge badge-neutral">Room ${l.room_number || '-'}</span></td>
+          <td>${formatDate(l.from_date)} to ${formatDate(l.to_date)}</td>
+          <td>${l.reason}</td>
+          <td>${l.parent_phone || 'N/A'}</td>
+          <td><span class="badge ${l.status}">${l.status.toUpperCase()}</span></td>
+          <td>${formatDate(l.applied_at)}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-success btn-sm" onclick="setLeaveStatus(${l.id}, 'approved')">Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="setLeaveStatus(${l.id}, 'rejected')">Reject</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
       });
     }
 
-    document.getElementById('addStudentForm').addEventListener('submit', async (e)=>{
+    document.getElementById('leavesStatusFilter').addEventListener('change', loadLeaves);
+
+    async function setLeaveStatus(id, status) {
+      const remarks = prompt(`Enter remarks for leave #${id} (${status}):`, status === 'approved' ? 'Sanctioned by Warden' : 'Rejected due to academic schedule');
+      if (remarks === null) return;
+
+      const res = await apiPut('/api/leaves/' + id + '/status', { status, admin_remarks: remarks });
+      if (res && res.success) {
+        showToast(`Leave application #${id} marked as ${status}`, 'success');
+        loadLeaves();
+        loadStats();
+      } else {
+        showToast(res?.error || 'Failed to update leave', 'error');
+      }
+    }
+
+    // ===== 6. MAINTENANCE TICKETS =====
+    async function loadMaintenance() {
+      const status = document.getElementById('maintStatusFilter').value;
+      const res = await apiGet('/api/maintenance' + (status ? '?status=' + status : ''));
+      const tickets = res?.tickets || [];
+
+      // Update overview widget
+      const recentTbody = document.querySelector('#recentComplaintsTable tbody');
+      if (recentTbody) {
+        recentTbody.innerHTML = '';
+        tickets.slice(0, 5).forEach(t => {
+          const rtr = document.createElement('tr');
+          rtr.innerHTML = `
+            <td>Room ${t.room_number || '-'}</td>
+            <td><strong>${t.category}</strong></td>
+            <td>${t.description.slice(0, 32)}...</td>
+            <td><span class="badge ${t.status}">${t.status.toUpperCase()}</span></td>
+          `;
+          recentTbody.appendChild(rtr);
+        });
+      }
+
+      const tbody = document.querySelector('#maintenanceTable tbody');
+      tbody.innerHTML = '';
+      if (!tickets.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No maintenance tickets found</td></tr>';
+        return;
+      }
+
+      tickets.forEach(t => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>#${t.id}</td>
+          <td><strong>${t.student_name}</strong> (${t.student_id})</td>
+          <td>${t.hostel_name} <span class="badge badge-neutral">Room ${t.room_number || '-'}</span></td>
+          <td><strong>${t.category}</strong></td>
+          <td>${t.description}</td>
+          <td><span class="badge ${t.status}">${t.status.toUpperCase()}</span></td>
+          <td>${formatDate(t.created_at)}</td>
+          <td>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-secondary btn-sm" onclick="setMaintenanceStatus(${t.id}, 'in_progress')">In Progress</button>
+              <button class="btn btn-success btn-sm" onclick="setMaintenanceStatus(${t.id}, 'closed')">Close Ticket</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('maintStatusFilter').addEventListener('change', loadMaintenance);
+
+    async function setMaintenanceStatus(id, status) {
+      const remarks = prompt(`Technician remarks for Ticket #${id}:`, status === 'closed' ? 'Issue resolved by maintenance staff' : 'Technician assigned');
+      if (remarks === null) return;
+
+      const res = await apiPut('/api/maintenance/' + id + '/status', { status, admin_remarks: remarks });
+      if (res && res.success) {
+        showToast(`Ticket #${id} status updated to ${status}`, 'success');
+        loadMaintenance();
+        loadStats();
+      } else {
+        showToast(res?.error || 'Failed to update ticket', 'error');
+      }
+    }
+
+    // ===== 7. FEES MANAGEMENT =====
+    async function loadFees() {
+      const status = document.getElementById('feeStatusFilter').value;
+      const res = await apiGet('/api/fees' + (status ? '?status=' + status : ''));
+      const fees = res?.fees || [];
+
+      const tbody = document.querySelector('#feesTable tbody');
+      tbody.innerHTML = '';
+      if (!fees.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">No fee invoices found</td></tr>';
+        return;
+      }
+
+      fees.forEach(f => {
+        const tr = document.createElement('tr');
+        const isPaid = f.status === 'paid';
+        tr.innerHTML = `
+          <td>#${f.id}</td>
+          <td><strong>${f.student_name}</strong> (${f.student_id})</td>
+          <td>${f.title}</td>
+          <td><strong>${formatCurrency(f.amount)}</strong></td>
+          <td>${formatDate(f.due_date)}</td>
+          <td><span class="badge ${f.status}">${f.status.toUpperCase()}</span></td>
+          <td>
+            <div style="font-size:12px;">${f.payment_method || '-'}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${f.transaction_id || ''}</div>
+          </td>
+          <td>
+            ${!isPaid ? `<button class="btn btn-success btn-sm" onclick="recordFeePayment(${f.id})">Mark as Paid</button>` : `<span style="color:var(--success); font-size:12px; font-weight:600;">✓ Settled</span>`}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('feeStatusFilter').addEventListener('change', loadFees);
+
+    function openCreateFeeModal() {
+      document.getElementById('feeModalForm').reset();
+      // Set default due date 15 days in future
+      const d = new Date();
+      d.setDate(d.getDate() + 15);
+      document.getElementById('fDueDate').value = d.toISOString().slice(0, 10);
+      openModal('feeModal');
+    }
+
+    document.getElementById('feeModalForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const body = Object.fromEntries(fd.entries());
-      body.hostel_id = Number(body.hostel_id);
-      await apiPost('/api/students', body);
-      e.target.reset();
-      loadStudents();
+      const body = {
+        student_id: document.getElementById('fStudentSelect').value,
+        title: document.getElementById('fTitle').value.trim(),
+        amount: document.getElementById('fAmount').value,
+        due_date: document.getElementById('fDueDate').value
+      };
+
+      const res = await apiPost('/api/fees', body);
+      if (res && res.success) {
+        showToast('Fee invoice created successfully!', 'success');
+        closeModal('feeModal');
+        loadFees();
+        loadStats();
+      } else {
+        showToast(res?.error || 'Failed to create fee invoice', 'error');
+      }
     });
 
-    document.getElementById('refreshBtn').onclick = ()=>{ loadStudents(); };
-    document.getElementById('logoutBtn').onclick = ()=>{ localStorage.removeItem('adminToken'); location.href='admin-login.html'; };
+    async function recordFeePayment(id) {
+      const method = prompt('Payment Method (e.g. Cash, Bank Transfer, UPI, Demand Draft):', 'UPI');
+      if (!method) return;
+      const txn = prompt('Transaction / Receipt Reference Number:', 'RCPT-' + Math.floor(100000 + Math.random() * 900000));
 
-    (async()=>{
-      if (!localStorage.getItem('adminToken')) location.href='admin-login.html';
+      const res = await apiPut('/api/fees/' + id + '/pay', { payment_method: method, transaction_id: txn });
+      if (res && res.success) {
+        showToast('Payment recorded successfully!', 'success');
+        loadFees();
+        loadStats();
+      } else {
+        showToast(res?.error || 'Failed to record payment', 'error');
+      }
+    }
+
+    // ===== 8. NOTICES =====
+    async function loadNotices() {
+      const res = await apiGet('/api/notices');
+      const container = document.getElementById('adminNoticesList');
+      container.innerHTML = '';
+
+      if (!res?.notices?.length) {
+        container.innerHTML = '<p style="color:var(--text-muted); text-align:center;">No announcements published yet</p>';
+        return;
+      }
+
+      res.notices.forEach(n => {
+        const item = document.createElement('div');
+        item.style.padding = '16px';
+        item.style.borderRadius = 'var(--radius-sm)';
+        item.style.border = '1px solid var(--border)';
+        item.style.background = 'var(--surface-alt)';
+        item.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h4 style="font-size:15px; font-weight:700;">${n.title}</h4>
+            <span class="badge ${n.priority === 'urgent' ? 'badge-danger' : n.priority === 'important' ? 'badge-warning' : 'badge-neutral'}">${n.priority.toUpperCase()}</span>
+          </div>
+          <p style="font-size:13.5px; color:var(--text-secondary); margin-bottom:10px;">${n.body}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
+            <span>Audience: <strong>${n.audience === 'all' ? 'All Hostels' : (n.hostel_name || 'Hostel')}</strong> | ${formatDate(n.created_at)}</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteNotice(${n.id})">Delete</button>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    document.getElementById('noticeAudience').addEventListener('change', (e) => {
+      document.getElementById('noticeHostelSelect').disabled = e.target.value !== 'hostel';
+    });
+
+    document.getElementById('postNoticeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        title: document.getElementById('noticeTitle').value.trim(),
+        body: document.getElementById('noticeBody').value.trim(),
+        audience: document.getElementById('noticeAudience').value,
+        hostel_id: document.getElementById('noticeHostelSelect').value || null,
+        priority: document.getElementById('noticePriority').value
+      };
+
+      const res = await apiPost('/api/notices', body);
+      if (res && res.success) {
+        showToast('Announcement broadcasted!', 'success');
+        document.getElementById('postNoticeForm').reset();
+        loadNotices();
+      } else {
+        showToast(res?.error || 'Failed to post notice', 'error');
+      }
+    });
+
+    async function deleteNotice(id) {
+      if (!confirm('Delete this notice?')) return;
+      const res = await apiDelete('/api/notices/' + id);
+      if (res && res.success) {
+        showToast('Notice removed', 'info');
+        loadNotices();
+      }
+    }
+
+    // ===== 9. ATTENDANCE =====
+    async function loadAttendance() {
+      const dateInput = document.getElementById('attendanceDate');
+      if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+      const date = dateInput.value;
+
+      const res = await apiGet('/api/attendance?date=' + date);
+      const list = res?.attendance || [];
+
+      const tbody = document.querySelector('#attendanceTable tbody');
+      tbody.innerHTML = '';
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No student records found</td></tr>';
+        return;
+      }
+
+      list.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${a.student_id}</strong></td>
+          <td>${a.name}</td>
+          <td>${a.hostel_name} <span class="badge badge-neutral">Room ${a.room_number || '-'}</span></td>
+          <td><span class="badge ${a.attendance_status}">${a.attendance_status.replace(/_/g, ' ').toUpperCase()}</span></td>
+          <td>${a.in_time || '-'}</td>
+          <td>${a.remarks || '-'}</td>
+          <td>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-success btn-sm" onclick="markAttendance('${a.student_id}', 'present')">Present</button>
+              <button class="btn btn-warning btn-sm" onclick="markAttendance('${a.student_id}', 'late')">Late</button>
+              <button class="btn btn-danger btn-sm" onclick="markAttendance('${a.student_id}', 'absent')">Absent</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function markAttendance(studentId, status) {
+      const date = document.getElementById('attendanceDate').value;
+      const inTime = status === 'present' ? '21:30:00' : status === 'late' ? '22:45:00' : null;
+      const remarks = status === 'late' ? 'Curfew pass delay' : null;
+
+      const res = await apiPost('/api/attendance/mark', {
+        student_id: studentId,
+        date,
+        status,
+        in_time: inTime,
+        remarks
+      });
+
+      if (res && res.success) {
+        showToast(`Attendance marked as ${status} for ${studentId}`, 'success');
+        loadAttendance();
+      } else {
+        showToast(res?.error || 'Failed to mark attendance', 'error');
+      }
+    }
+
+    // Initial Load
+    (async () => {
       await loadHostels();
+      await loadStats();
       await loadStudents();
+      await loadLeaves();
+      await loadMaintenance();
+      
+      const urlTab = new URLSearchParams(window.location.search).get('tab');
+      if (urlTab) switchTab(urlTab);
     })();
   </script>
 </body>

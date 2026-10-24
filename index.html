@@ -1,17 +1,248 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Hostel Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hostel Management System | Campus Residence Portal</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .hero-section {
+      text-align: center;
+      max-width: 860px;
+      margin: 40px auto 48px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .hero-title {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .hero-title span {
+      background: linear-gradient(135deg, var(--primary), #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-desc {
+      font-size: 17px;
+      color: var(--text-secondary);
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px;
+      max-width: 900px;
+      margin: 0 auto 56px;
+    }
+    .portal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 30px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .portal-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), #a5b4fc);
+      opacity: 0;
+      transition: var(--transition);
+    }
+    .portal-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--border-focus);
+    }
+    .portal-card:hover::before {
+      opacity: 1;
+    }
+    .portal-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: var(--radius-md);
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 20px;
+    }
+    .features-list {
+      list-style: none;
+      margin: 18px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .features-list li {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .features-list li span {
+      color: var(--success);
+      font-weight: 700;
+    }
+    .feature-strip {
+      max-width: 900px;
+      margin: 0 auto 60px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+    .feature-box {
+      background: var(--surface);
+      padding: 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .feature-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 8px 0 4px;
+    }
+    .feature-box p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+  </style>
 </head>
 <body>
-  <main class="container">
-    <h1>College Hostel Management</h1>
-    <div class="card-row">
-      <a class="card" href="admin-login.html">Admin Portal</a>
-      <a class="card" href="student-login.html">Student Portal</a>
+  <div style="max-width: 1100px; margin: 0 auto; padding: 24px 20px;">
+    <!-- Top Nav Strip -->
+    <header style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--border);">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="brand-icon">🏛️</div>
+        <div>
+          <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em;">HostelHub Enterprise</h3>
+          <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">CSJMU University Campus</span>
+        </div>
+      </div>
+      <div id="apiStatusBadge" class="badge badge-neutral">
+        <span class="badge-dot" style="background:#94a3b8;"></span>
+        Checking Server...
+      </div>
+    </header>
+
+    <!-- Hero Title -->
+    <section class="hero-section">
+      <div class="hero-badge">⚡ Real-World Campus Living System</div>
+      <h1 class="hero-title">Intelligent & Unified <span>Hostel Management</span></h1>
+      <p class="hero-desc">Streamlined room allocations, automated fee billing, emergency contact tracking, digital leave approvals, and instant maintenance ticketing.</p>
+    </section>
+
+    <!-- Portal Choices -->
+    <div class="portal-grid">
+      <!-- Admin Portal -->
+      <a href="admin-login.html" class="portal-card">
+        <div>
+          <div class="portal-icon">🛡️</div>
+          <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 6px;">Warden & Admin Portal</h2>
+          <p style="font-size: 14px; color: var(--text-muted);">For Wardens, Caretakers, and Hostel Administrators to oversee rooms, verify students, and approve requests.</p>
+          <ul class="features-list">
+            <li><span>✓</span> Live Bed Occupancy & Room Allocation</li>
+            <li><span>✓</span> Real-Time Leave Approval Workflow</li>
+            <li><span>✓</span> Maintenance Issue Resolution</li>
+            <li><span>✓</span> Fee Collection & Invoice Generation</li>
+            <li><span>✓</span> Campus-wide & Hostel Notice Broadcasts</li>
+          </ul>
+        </div>
+        <button class="btn btn-primary" style="width: 100%;">Access Admin Dashboard →</button>
+      </a>
+
+      <!-- Student Portal -->
+      <a href="student-login.html" class="portal-card">
+        <div>
+          <div class="portal-icon">🎓</div>
+          <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 6px;">Student Resident Portal</h2>
+          <p style="font-size: 14px; color: var(--text-muted);">For enrolled hostel residents to access their allocated room details, submit leaves, and pay dues online.</p>
+          <ul class="features-list">
+            <li><span>✓</span> Allocated Room & Hostel ID Profile</li>
+            <li><span>✓</span> Digital Outstation Leave Pass Application</li>
+            <li><span>✓</span> Quick Maintenance Complaint Reporting</li>
+            <li><span>✓</span> Pending Dues & Online Fee Payment</li>
+            <li><span>✓</span> Hostel Notices & Safety Announcements</li>
+          </ul>
+        </div>
+        <button class="btn btn-secondary" style="width: 100%;">Access Student Portal →</button>
+      </a>
     </div>
-  </main>
+
+    <!-- Real-World Feature Highlights -->
+    <div class="feature-strip">
+      <div class="feature-box">
+        <div style="font-size: 24px;">🛏️</div>
+        <h4>Capacity Guard</h4>
+        <p>Prevents over-allocation by tracking live bed capacity per room.</p>
+      </div>
+      <div class="feature-box">
+        <div style="font-size: 24px;">💳</div>
+        <h4>Fee Tracking</h4>
+        <p>Automated invoices for room rent, mess fees, and transaction IDs.</p>
+      </div>
+      <div class="feature-box">
+        <div style="font-size: 24px;">🚨</div>
+        <h4>Safety & Emergency</h4>
+        <p>Parent contact numbers, blood groups, and address records.</p>
+      </div>
+      <div class="feature-box">
+        <div style="font-size: 24px;">📝</div>
+        <h4>Gate Pass Logs</h4>
+        <p>Night curfew check-in and attendance history tracking.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="frontend.js"></script>
+  <script>
+    // Ping backend to check health status
+    (async () => {
+      const badge = document.getElementById('apiStatusBadge');
+      try {
+        const res = await apiGet('/');
+        if (res && res.status === 'online') {
+          badge.className = 'badge badge-success';
+          badge.innerHTML = '<span class="badge-dot" style="background:#10b981;"></span> Backend Connected (v' + (res.version || '2.0') + ')';
+        } else {
+          badge.className = 'badge badge-warning';
+          badge.innerHTML = '<span class="badge-dot" style="background:#f59e0b;"></span> Backend Running (Unverified)';
+        }
+      } catch (e) {
+        badge.className = 'badge badge-danger';
+        badge.innerHTML = '<span class="badge-dot" style="background:#ef4444;"></span> Server Offline';
+      }
+    })();
+  </script>
 </body>
 </html>
