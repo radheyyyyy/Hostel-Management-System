@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Entry/Exit Status | HostelHub Enterprise</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+    .top-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .lookup-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .lookup-form input[type="text"] {
+      flex: 1; min-width: 200px; padding: 10px 14px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 14px; background: var(--surface);
+    }
+    .hero-status {
+      border-top: 5px solid var(--success);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 16px;
+    }
+    .hero-status.out { border-top-color: var(--danger); }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; }
+    .meta-tile { background: var(--surface-alt); border-radius: var(--radius-sm); padding: 12px; }
+    .meta-tile .lbl { font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+    .meta-tile .val { font-size: 14px; font-weight: 700; margin-top: 4px; }
+    .uid-chip {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 2px 7px; border-radius: 6px; font-size: 12px;
+    }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .data-table th, .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+    .data-table th { font-size: 12px; text-transform: uppercase; color: var(--text-muted); background: var(--surface-alt); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top-bar" style="margin-bottom:24px;">
+      <div class="page-title">
+        <h1>My Entry / Exit Status</h1>
+        <p>Track your live hostel presence and recent RFID gate scan history</p>
+      </div>
+      <div class="top-links">
+        <a href="student-dashboard.html" class="btn btn-secondary">Student Portal</a>
+        <a href="entry-exit-warden.html" class="btn btn-secondary">Warden View</a>
+        <a href="index.html" class="btn btn-secondary">Portal Home</a>
+      </div>
+    </header>
+
+    <div class="card" style="margin-bottom:20px;">
+      <form id="lookupForm" class="lookup-form">
+        <input type="text" id="studentIdInput" placeholder="Enter Student ID (e.g. S001)" required />
+        <button type="submit" class="btn btn-primary">Check Status</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" id="autoRefresh" checked /> Auto-refresh (10s)
+        </label>
+      </form>
+    </div>
+
+    <div id="heroContainer"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Entry / Exit History</h3>
+        <span style="font-size:12px;color:var(--text-muted);" id="lastUpdated"></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="historyTable">
+          <thead>
+            <tr>
+              <th>Direction</th>
+              <th>Date &amp; Time</th>
+              <th>Gate</th>
+              <th>RFID UID</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="5" style="color:var(--text-muted);">Enter your Student ID above to check your entry status.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="frontend.js"></script>
+  <script>
+    let activeStudentId = '';
+    let refreshTimer = null;
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    async function loadStudentStatus(studentId) {
+      const id = (studentId || '').trim();
+      if (!id) return;
+      activeStudentId = id;
+      document.getElementById('studentIdInput').value = id;
+
+      const res = await apiGet('/api/entry/status/' + encodeURIComponent(id) + '?limit=50');
+      const hero = document.getElementById('heroContainer');
+      const tbody = document.querySelector('#historyTable tbody');
+
+      if (!res || res.error || !res.student) {
+        hero.innerHTML = '';
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--danger);">${esc(res?.error || 'Student not found')}</td></tr>`;
+        return;
+      }
+
+      const s = res.student;
+      const isIn = s.current_state !== 'OUT';
+      hero.innerHTML = `
+        <div class="card hero-status ${isIn ? '' : 'out'}" style="margin-bottom:20px;">
+          <div>
+            <div style="font-size:13px;color:var(--text-muted);">${esc(s.name)} (${esc(s.student_id)})</div>
+            <h2 style="font-size:28px;font-weight:800;color:${isIn ? 'var(--success)' : 'var(--danger)'};margin-top:4px;">
+              ${isIn ? 'INSIDE HOSTEL (IN)' : 'OUTSIDE HOSTEL (OUT)'}
+            </h2>
+          </div>
+          <span class="badge ${isIn ? 'badge-success' : 'badge-danger'}" style="font-size:14px;padding:8px 16px;">
+            ${isIn ? 'IN' : 'OUT'}
+          </span>
+          <div class="meta-grid">
+            <div class="meta-tile"><div class="lbl">Hostel</div><div class="val">${esc(s.hostel_name || 'N/A')}</div></div>
+            <div class="meta-tile"><div class="lbl">Room</div><div class="val">${esc(s.room_number || 'Unassigned')}</div></div>
+            <div class="meta-tile"><div class="lbl">RFID UID</div><div class="val">${s.rfid_uid ? `<span class="uid-chip">${esc(s.rfid_uid)}</span>` : 'Not assigned'}</div></div>
+            <div class="meta-tile"><div class="lbl">Last Scan</div><div class="val">${esc(s.last_scan_time ? formatDateTime(s.last_scan_time) : 'Never')}</div></div>
+            <div class="meta-tile"><div class="lbl">Last Gate</div><div class="val">${esc(s.last_gate || 'N/A')}</div></div>
+          </div>
+        </div>
+      `;
+
+      tbody.innerHTML = '';
+      const logs = res.logs || [];
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">No scan history yet.</td></tr>';
+      } else {
+        logs.forEach(l => {
+          const isInLog = l.direction === 'IN';
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="badge ${isInLog ? 'badge-success' : 'badge-danger'}">${esc(l.direction)}</span></td>
+            <td>${esc(formatDateTime(l.scanned_at))}</td>
+            <td>${esc(l.gate || '-')}</td>
+            <td><span class="uid-chip">${esc(l.rfid_uid)}</span></td>
+            <td>${esc(l.scan_source || '-')}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    }
+
+    function setupAutoRefresh() {
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      if (document.getElementById('autoRefresh').checked) {
+        refreshTimer = setInterval(() => {
+          if (activeStudentId) loadStudentStatus(activeStudentId);
+        }, 10000);
+      }
+    }
+
+    document.getElementById('lookupForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadStudentStatus(document.getElementById('studentIdInput').value);
+    });
+    document.getElementById('autoRefresh').addEventListener('change', setupAutoRefresh);
+
+    (function init() {
+      const qs = new URLSearchParams(location.search);
+      const saved = getStudent();
+      const initialId = qs.get('student_id') || saved?.student_id || '';
+      if (initialId) loadStudentStatus(initialId);
+      setupAutoRefresh();
+    })();
+  </script>
+</body>
+</html>

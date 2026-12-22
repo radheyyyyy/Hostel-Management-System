@@ -39,6 +39,10 @@
           <span class="icon">📢</span>
           <span>Hostel Notices</span>
         </a>
+        <a class="nav-item" href="student-entry-status.html">
+          <span class="icon">📡</span>
+          <span>My Entry / Exit</span>
+        </a>
       </nav>
 
       <div class="sidebar-footer">
@@ -428,7 +432,7 @@
       if (tabId === 'notices') loadStudentNotices();
     }
 
-    document.querySelectorAll('.nav-item').forEach(item => {
+    document.querySelectorAll('.nav-item[data-tab]').forEach(item => {
       item.addEventListener('click', () => switchTab(item.dataset.tab));
     });
 

@@ -30,6 +30,18 @@ A modern, full-stack, production-ready **Hostel Management System** tailored for
 - **Fee Ledger & Online Payment**: View due invoices and simulate instant fee settlement with generated transaction receipts.
 - **Resident Notice Board**: Real-time broadcast stream relevant to their specific hostel and campus.
 - **Self-Service Password Management**: Securely change account passwords anytime.
+- **RFID Entry / Exit Status**: Check live `INSIDE HOSTEL (IN)` / `OUTSIDE HOSTEL (OUT)` status, last gate scan time, assigned RFID UID, and personal scan history.
+
+### 📡 3. RFID Entry / Exit System
+Run the idempotent migration after importing `database/hostel_mgmt.sql`:
+```bash
+mysql -u root -p < database/entry_exit_migration.sql
+```
+- **Gate Scanner Kiosk (`rfid-scanner.html`)**: Supports USB keyboard-wedge RFID readers (auto-focus input) and manual/quick-test scans, with Auto-Toggle (`IN` ↔ `OUT`), Force `IN`, and Force `OUT` modes.
+- **Warden Live View (`entry-exit-warden.html`)**: Live `IN`/`OUT` summary cards, search & status filters, inline RFID UID assignment, manual override, and filterable scan logs.
+- **Student Live View (`student-entry-status.html`)**: Personal live presence status and entry/exit history with auto-refresh.
+- **Hardware API (`POST /api/entry/scan`)**: ESP32/Arduino readers can POST `{ "uid": "UID1001", "gate": "Main Gate" }` directly to the backend.
+- Additional endpoints: `POST /api/entry/manual`, `GET /api/entry/status`, `GET /api/entry/status/:student_id`, `GET /api/entry/logs`, `PUT /api/entry/assign-rfid/:student_id`.
 
 ---
 

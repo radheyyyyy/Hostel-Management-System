@@ -920,7 +920,424 @@ app.put('/api/leaves/:id/status', async (req, res) => {
 });
 
 // ==========================================
-// 10. SYSTEM ROOT & HEALTH
+// 10. RFID ENTRY / EXIT SYSTEM
+// ==========================================
+
+function normalizeRfidUid(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().toUpperCase();
+}
+
+function clampLimit(raw, fallback = 50, max = 500) {
+  const n = parseInt(raw, 10);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(n, max);
+}
+
+function isValidDateStr(v) {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+}
+
+// Record an RFID card scan (auto-toggles IN/OUT if direction is omitted)
+app.post('/api/entry/scan', async (req, res) => {
+  const body = req.body || {};
+  const rfidUid = normalizeRfidUid(body.rfid_uid ?? body.uid);
+  if (!rfidUid) {
+    return res.status(400).json({ success: false, error: 'rfid_uid (or uid) is required' });
+  }
+
+  const rawDir = typeof body.direction === 'string' ? body.direction.trim().toUpperCase() : '';
+  if (rawDir && !['IN', 'OUT'].includes(rawDir)) {
+    return res.status(400).json({ success: false, error: 'direction must be IN or OUT' });
+  }
+
+  const gate = (typeof body.gate === 'string' && body.gate.trim()) ? body.gate.trim().slice(0, 100) : 'Main Gate';
+  const deviceId = (typeof body.device_id === 'string' && body.device_id.trim()) ? body.device_id.trim().slice(0, 100) : 'RFID-Scanner';
+  const scanSource = ['rfid', 'manual', 'api'].includes(body.source) ? body.source : 'rfid';
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [rows] = await conn.execute(`
+      SELECT
+        s.student_id, s.rfid_uid, s.name, s.phone, s.hostel_id,
+        h.name AS hostel_name, r.room_number,
+        es.current_state AS prev_state
+      FROM students s
+      LEFT JOIN hostels h ON h.id = s.hostel_id
+      LEFT JOIN rooms r ON r.id = s.room_id
+      LEFT JOIN entry_status es ON es.student_id = s.student_id
+      WHERE UPPER(s.rfid_uid) = ?
+      LIMIT 1
+      FOR UPDATE
+    `, [rfidUid]);
+
+    if (!rows.length) {
+      await conn.rollback();
+      return res.status(404).json({
+        success: false,
+        error: `No student registered with RFID UID: ${rfidUid}`,
+        rfid_uid: rfidUid
+      });
+    }
+
+    const student = rows[0];
+    const previousState = student.prev_state || null;
+    const nextState = rawDir || (previousState === 'IN' ? 'OUT' : 'IN');
+
+    await conn.execute(`
+      INSERT INTO entry_status (student_id, rfid_uid, current_state, last_scan_time, last_gate)
+      VALUES (?, ?, ?, NOW(), ?)
+      ON DUPLICATE KEY UPDATE
+        rfid_uid = VALUES(rfid_uid),
+        current_state = VALUES(current_state),
+        last_scan_time = VALUES(last_scan_time),
+        last_gate = VALUES(last_gate)
+    `, [student.student_id, student.rfid_uid, nextState, gate]);
+
+    const [logResult] = await conn.execute(`
+      INSERT INTO entry_exit_logs (student_id, rfid_uid, direction, gate, device_id, scan_source, scanned_at)
+      VALUES (?, ?, ?, ?, ?, ?, NOW())
+    `, [student.student_id, student.rfid_uid, nextState, gate, deviceId, scanSource]);
+
+    const [[logRow]] = await conn.execute(
+      'SELECT scanned_at FROM entry_exit_logs WHERE id = ? LIMIT 1',
+      [logResult.insertId]
+    );
+
+    await conn.commit();
+
+    res.json({
+      success: true,
+      scan: {
+        id: logResult.insertId,
+        student_id: student.student_id,
+        rfid_uid: student.rfid_uid,
+        name: student.name,
+        phone: student.phone,
+        hostel_name: student.hostel_name || null,
+        room_number: student.room_number || null,
+        previous_state: previousState,
+        current_state: nextState,
+        direction: nextState,
+        gate,
+        device_id: deviceId,
+        scan_source: scanSource,
+        scanned_at: logRow?.scanned_at || new Date().toISOString()
+      }
+    });
+  } catch (e) {
+    await conn.rollback();
+    console.error('RFID scan error:', e);
+    res.status(500).json({ success: false, error: e.message });
+  } finally {
+    conn.release();
+  }
+});
+
+// Warden manual entry/exit override or toggle
+app.post('/api/entry/manual', async (req, res) => {
+  const body = req.body || {};
+  const studentId = typeof body.student_id === 'string' ? body.student_id.trim() : '';
+  if (!studentId) {
+    return res.status(400).json({ success: false, error: 'student_id is required' });
+  }
+
+  const rawDir = typeof body.direction === 'string' ? body.direction.trim().toUpperCase() : '';
+  if (rawDir && !['IN', 'OUT'].includes(rawDir)) {
+    return res.status(400).json({ success: false, error: 'direction must be IN or OUT' });
+  }
+
+  const gate = (typeof body.gate === 'string' && body.gate.trim()) ? body.gate.trim().slice(0, 100) : 'Warden Desk';
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [rows] = await conn.execute(`
+      SELECT
+        s.student_id, s.rfid_uid, s.name, s.phone,
+        h.name AS hostel_name, r.room_number,
+        es.current_state AS prev_state
+      FROM students s
+      LEFT JOIN hostels h ON h.id = s.hostel_id
+      LEFT JOIN rooms r ON r.id = s.room_id
+      LEFT JOIN entry_status es ON es.student_id = s.student_id
+      WHERE s.student_id = ?
+      LIMIT 1
+      FOR UPDATE
+    `, [studentId]);
+
+    if (!rows.length) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, error: 'Student not found' });
+    }
+
+    const student = rows[0];
+    const previousState = student.prev_state || null;
+    const nextState = rawDir || (previousState === 'IN' ? 'OUT' : 'IN');
+    const logUid = student.rfid_uid || 'MANUAL';
+
+    await conn.execute(`
+      INSERT INTO entry_status (student_id, rfid_uid, current_state, last_scan_time, last_gate)
+      VALUES (?, ?, ?, NOW(), ?)
+      ON DUPLICATE KEY UPDATE
+        rfid_uid = VALUES(rfid_uid),
+        current_state = VALUES(current_state),
+        last_scan_time = VALUES(last_scan_time),
+        last_gate = VALUES(last_gate)
+    `, [student.student_id, student.rfid_uid || null, nextState, gate]);
+
+    const [logResult] = await conn.execute(`
+      INSERT INTO entry_exit_logs (student_id, rfid_uid, direction, gate, device_id, scan_source, scanned_at)
+      VALUES (?, ?, ?, ?, 'Warden-Dashboard', 'manual', NOW())
+    `, [student.student_id, logUid, nextState, gate]);
+
+    const [[logRow]] = await conn.execute(
+      'SELECT scanned_at FROM entry_exit_logs WHERE id = ? LIMIT 1',
+      [logResult.insertId]
+    );
+
+    await conn.commit();
+
+    res.json({
+      success: true,
+      scan: {
+        id: logResult.insertId,
+        student_id: student.student_id,
+        rfid_uid: student.rfid_uid,
+        name: student.name,
+        hostel_name: student.hostel_name || null,
+        room_number: student.room_number || null,
+        previous_state: previousState,
+        current_state: nextState,
+        direction: nextState,
+        gate,
+        device_id: 'Warden-Dashboard',
+        scan_source: 'manual',
+        scanned_at: logRow?.scanned_at || new Date().toISOString()
+      }
+    });
+  } catch (e) {
+    await conn.rollback();
+    console.error('Manual entry/exit error:', e);
+    res.status(500).json({ success: false, error: e.message });
+  } finally {
+    conn.release();
+  }
+});
+
+// Warden view: all students with live entry/exit status + summary counts
+app.get('/api/entry/status', async (req, res) => {
+  try {
+    const { state, hostel_id, search } = req.query || {};
+    const where = [];
+    const params = [];
+
+    if (state && ['IN', 'OUT'].includes(String(state).toUpperCase())) {
+      where.push("COALESCE(es.current_state, 'IN') = ?");
+      params.push(String(state).toUpperCase());
+    }
+    if (hostel_id && Number.isFinite(Number(hostel_id))) {
+      where.push('s.hostel_id = ?');
+      params.push(Number(hostel_id));
+    }
+    if (search && String(search).trim()) {
+      const like = `%${String(search).trim()}%`;
+      where.push('(s.student_id LIKE ? OR s.name LIKE ? OR COALESCE(s.rfid_uid, "") LIKE ? OR COALESCE(r.room_number, "") LIKE ?)');
+      params.push(like, like, like, like);
+    }
+
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+    const [students] = await pool.execute(`
+      SELECT
+        s.student_id, s.rfid_uid, s.name, s.phone, s.hostel_id,
+        h.name AS hostel_name, r.room_number, s.status AS account_status,
+        COALESCE(es.current_state, 'IN') AS current_state,
+        es.last_scan_time, es.last_gate
+      FROM students s
+      LEFT JOIN entry_status es ON es.student_id = s.student_id
+      LEFT JOIN hostels h ON h.id = s.hostel_id
+      LEFT JOIN rooms r ON r.id = s.room_id
+      ${whereSql}
+      ORDER BY h.name, r.room_number, s.name
+    `, params);
+
+    const [[summaryRow]] = await pool.execute(`
+      SELECT
+        COUNT(*) AS total_students,
+        COALESCE(SUM(COALESCE(es.current_state, 'IN') = 'IN'), 0) AS inside_count,
+        COALESCE(SUM(es.current_state = 'OUT'), 0) AS outside_count,
+        COALESCE(SUM(s.rfid_uid IS NULL OR s.rfid_uid = ''), 0) AS unassigned_rfid
+      FROM students s
+      LEFT JOIN entry_status es ON es.student_id = s.student_id
+    `);
+
+    const [[todayRow]] = await pool.execute(`
+      SELECT COUNT(*) AS scans_today
+      FROM entry_exit_logs
+      WHERE DATE(scanned_at) = CURDATE()
+    `);
+
+    res.json({
+      summary: {
+        total_students: Number(summaryRow?.total_students || 0),
+        inside_count: Number(summaryRow?.inside_count || 0),
+        outside_count: Number(summaryRow?.outside_count || 0),
+        unassigned_rfid: Number(summaryRow?.unassigned_rfid || 0),
+        scans_today: Number(todayRow?.scans_today || 0)
+      },
+      students
+    });
+  } catch (e) {
+    console.error('Get entry status list error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Student view: single student's current entry/exit status + recent history
+app.get('/api/entry/status/:student_id', async (req, res) => {
+  try {
+    const studentId = req.params.student_id;
+    const limit = clampLimit(req.query?.limit, 25, 200);
+
+    const [rows] = await pool.execute(`
+      SELECT
+        s.student_id, s.rfid_uid, s.name, s.phone, s.hostel_id,
+        h.name AS hostel_name, r.room_number, s.status AS account_status,
+        COALESCE(es.current_state, 'IN') AS current_state,
+        es.last_scan_time, es.last_gate
+      FROM students s
+      LEFT JOIN entry_status es ON es.student_id = s.student_id
+      LEFT JOIN hostels h ON h.id = s.hostel_id
+      LEFT JOIN rooms r ON r.id = s.room_id
+      WHERE s.student_id = ?
+      LIMIT 1
+    `, [studentId]);
+
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Student not found' });
+    }
+
+    const [logs] = await pool.execute(`
+      SELECT id, student_id, rfid_uid, direction, gate, device_id, scan_source, scanned_at
+      FROM entry_exit_logs
+      WHERE student_id = ?
+      ORDER BY scanned_at DESC, id DESC
+      LIMIT ${limit}
+    `, [studentId]);
+
+    res.json({ student: rows[0], logs });
+  } catch (e) {
+    console.error('Get student entry status error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Filterable entry/exit scan history logs
+app.get('/api/entry/logs', async (req, res) => {
+  try {
+    const { student_id, rfid_uid, direction, date } = req.query || {};
+    const limit = clampLimit(req.query?.limit, 50, 500);
+
+    const where = [];
+    const params = [];
+
+    if (student_id && String(student_id).trim()) {
+      where.push('l.student_id = ?');
+      params.push(String(student_id).trim());
+    }
+    if (rfid_uid && String(rfid_uid).trim()) {
+      where.push('UPPER(l.rfid_uid) = ?');
+      params.push(normalizeRfidUid(String(rfid_uid)));
+    }
+    if (direction && ['IN', 'OUT'].includes(String(direction).toUpperCase())) {
+      where.push('l.direction = ?');
+      params.push(String(direction).toUpperCase());
+    }
+    if (date && isValidDateStr(String(date))) {
+      where.push('DATE(l.scanned_at) = ?');
+      params.push(String(date));
+    }
+
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+    const [logs] = await pool.execute(`
+      SELECT
+        l.id, l.student_id, s.name AS student_name,
+        h.name AS hostel_name, r.room_number,
+        l.rfid_uid, l.direction, l.gate, l.device_id, l.scan_source, l.scanned_at
+      FROM entry_exit_logs l
+      LEFT JOIN students s ON s.student_id = l.student_id
+      LEFT JOIN hostels h ON h.id = s.hostel_id
+      LEFT JOIN rooms r ON r.id = s.room_id
+      ${whereSql}
+      ORDER BY l.scanned_at DESC, l.id DESC
+      LIMIT ${limit}
+    `, params);
+
+    res.json({ logs });
+  } catch (e) {
+    console.error('Get entry logs error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Assign, update, or clear a student's RFID UID
+app.put('/api/entry/assign-rfid/:student_id', async (req, res) => {
+  const studentId = req.params.student_id;
+  const rawUid = req.body?.rfid_uid;
+  const rfidUid = rawUid ? normalizeRfidUid(String(rawUid)) : null;
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [exists] = await conn.execute(
+      'SELECT student_id FROM students WHERE student_id = ? LIMIT 1',
+      [studentId]
+    );
+    if (!exists.length) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, error: 'Student not found' });
+    }
+
+    if (rfidUid) {
+      const [conflict] = await conn.execute(
+        'SELECT student_id, name FROM students WHERE UPPER(rfid_uid) = ? AND student_id <> ? LIMIT 1',
+        [rfidUid, studentId]
+      );
+      if (conflict.length) {
+        await conn.rollback();
+        return res.status(409).json({
+          success: false,
+          error: `RFID UID ${rfidUid} is already assigned to ${conflict[0].name} (${conflict[0].student_id})`
+        });
+      }
+    }
+
+    await conn.execute('UPDATE students SET rfid_uid = ? WHERE student_id = ?', [rfidUid, studentId]);
+    await conn.execute(`
+      INSERT INTO entry_status (student_id, rfid_uid, current_state, last_scan_time, last_gate)
+      VALUES (?, ?, 'IN', NOW(), 'Main Gate')
+      ON DUPLICATE KEY UPDATE rfid_uid = VALUES(rfid_uid)
+    `, [studentId, rfidUid]);
+
+    await conn.commit();
+    res.json({ success: true, student_id: studentId, rfid_uid: rfidUid });
+  } catch (e) {
+    await conn.rollback();
+    console.error('Assign RFID error:', e);
+    res.status(500).json({ success: false, error: e.message });
+  } finally {
+    conn.release();
+  }
+});
+
+// ==========================================
+// 11. SYSTEM ROOT & HEALTH
 // ==========================================
 
 app.get('/', (_req, res) => {

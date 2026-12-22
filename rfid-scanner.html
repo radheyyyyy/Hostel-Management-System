@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RFID Gate Scanner | HostelHub Enterprise</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+    .top-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .row label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--text-muted); flex: 1; min-width: 170px; }
+    .row select, .row input[type="text"] {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--surface); font-size: 14px; color: var(--text);
+    }
+    #uidInput {
+      flex: 1; min-width: 240px; font-size: 19px; padding: 14px 16px;
+      border: 2px solid var(--primary); border-radius: var(--radius-md);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    #scanResult { display: none; margin-top: 16px; padding: 18px 20px; border-radius: var(--radius-md); }
+    #scanResult.show { display: block; }
+    #scanResult.in { background: var(--success-bg); border: 2px solid var(--success); color: #065f46; }
+    #scanResult.out { background: var(--danger-bg); border: 2px solid var(--danger); color: #991b1b; }
+    #scanResult.err { background: var(--warning-bg); border: 2px solid var(--warning); color: #92400e; }
+    .quick-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .uid-chip {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      padding: 2px 7px; border-radius: 6px; font-size: 12px;
+    }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .data-table th, .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+    .data-table th { font-size: 12px; text-transform: uppercase; color: var(--text-muted); background: var(--surface-alt); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top-bar" style="margin-bottom:24px;">
+      <div class="page-title">
+        <h1>RFID Gate Scanner Kiosk</h1>
+        <p>Tap a USB RFID card or submit a UID manually — hardware readers can POST to <code>/api/entry/scan</code></p>
+      </div>
+      <div class="top-links">
+        <a href="entry-exit-warden.html" class="btn btn-secondary">Warden Status</a>
+        <a href="student-entry-status.html" class="btn btn-secondary">Student View</a>
+        <a href="index.html" class="btn btn-secondary">Portal Home</a>
+      </div>
+    </header>
+
+    <div class="card" style="margin-bottom:24px;">
+      <form id="scanForm" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="row">
+          <label>Scan Mode
+            <select id="directionSelect">
+              <option value="">Auto Toggle (IN ↔ OUT)</option>
+              <option value="IN">Entry Gate (Force IN)</option>
+              <option value="OUT">Exit Gate (Force OUT)</option>
+            </select>
+          </label>
+          <label>Gate Name
+            <input type="text" id="gateInput" value="Main Gate" />
+          </label>
+          <label style="flex:0;flex-direction:row;align-items:center;padding-bottom:10px;cursor:pointer;">
+            <input type="checkbox" id="soundToggle" checked /> Sound
+          </label>
+        </div>
+
+        <div class="row" style="align-items:stretch;">
+          <input type="text" id="uidInput" placeholder="Tap RFID card or type UID (e.g. UID1001)" autocomplete="off" autofocus required />
+          <button type="submit" class="btn btn-primary" style="font-size:16px;padding:12px 24px;">Scan Card</button>
+        </div>
+      </form>
+
+      <div class="quick-tags">
+        <span style="font-size:12px;color:var(--text-muted);">Quick test UIDs:</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-uid="UID1001">UID1001</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-uid="UID1002">UID1002</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-uid="UID1003">UID1003</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-uid="UID1004">UID1004</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-uid="UID1005">UID1005</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-uid="UID1006">UID1006</button>
+      </div>
+
+      <div id="scanResult"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Recent Gate Scans</h3>
+        <button type="button" id="refreshBtn" class="btn btn-secondary btn-sm">Refresh</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="recentTable">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Student</th>
+              <th>Room / Hostel</th>
+              <th>RFID UID</th>
+              <th>Status</th>
+              <th>Gate</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="frontend.js"></script>
+  <script>
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function playBeep(isOk) {
+      if (!document.getElementById('soundToggle').checked) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isOk ? 'sine' : 'square';
+        osc.frequency.value = isOk ? 880 : 240;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, isOk ? 120 : 260);
+      } catch (_e) {}
+    }
+
+    function showResult(type, title, sub) {
+      const box = document.getElementById('scanResult');
+      box.className = `show ${type}`;
+      box.innerHTML = `<div style="font-size:22px;font-weight:800;margin-bottom:4px;">${esc(title)}</div><div>${sub}</div>`;
+    }
+
+    async function submitScan(uid) {
+      const trimmed = (uid || '').trim();
+      if (!trimmed) return;
+      const direction = document.getElementById('directionSelect').value;
+      const gate = document.getElementById('gateInput').value.trim() || 'Main Gate';
+
+      const payload = { uid: trimmed, gate, device_id: 'Web-RFID-Scanner', source: 'rfid' };
+      if (direction) payload.direction = direction;
+
+      const res = await apiPost('/api/entry/scan', payload);
+      if (res && res.success && res.scan) {
+        const s = res.scan;
+        const isIn = s.direction === 'IN';
+        playBeep(true);
+        showResult(
+          isIn ? 'in' : 'out',
+          `${isIn ? 'ENTRY RECORDED (IN)' : 'EXIT RECORDED (OUT)'} — ${s.name}`,
+          `ID: <strong>${esc(s.student_id)}</strong> &bull; Room: <strong>${esc(s.room_number || 'Unassigned')}</strong> (${esc(s.hostel_name || '')}) &bull; Gate: ${esc(s.gate)} &bull; ${esc(new Date(s.scanned_at).toLocaleTimeString())}`
+        );
+        loadRecent();
+      } else {
+        playBeep(false);
+        showResult('err', 'SCAN REJECTED', esc(res?.error || 'Could not reach backend server.'));
+      }
+
+      const input = document.getElementById('uidInput');
+      input.value = '';
+      input.focus();
+    }
+
+    async function loadRecent() {
+      const res = await apiGet('/api/entry/logs?limit=15');
+      const tbody = document.querySelector('#recentTable tbody');
+      tbody.innerHTML = '';
+      const logs = res?.logs || [];
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);">No scans yet.</td></tr>';
+        return;
+      }
+      logs.forEach(l => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${esc(formatDateTime(l.scanned_at))}</td>
+          <td><strong>${esc(l.student_name || l.student_id)}</strong> (${esc(l.student_id)})</td>
+          <td>${esc(l.room_number || '-')} <small style="color:var(--text-muted);">${esc(l.hostel_name || '')}</small></td>
+          <td><span class="uid-chip">${esc(l.rfid_uid)}</span></td>
+          <td><span class="badge ${l.direction === 'IN' ? 'badge-success' : 'badge-danger'}">${esc(l.direction)}</span></td>
+          <td>${esc(l.gate || '-')}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('scanForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitScan(document.getElementById('uidInput').value);
+    });
+    document.querySelectorAll('.quick-tags button').forEach(btn => {
+      btn.addEventListener('click', () => submitScan(btn.dataset.uid));
+    });
+    document.getElementById('refreshBtn').addEventListener('click', loadRecent);
+    loadRecent();
+  </script>
+</body>
+</html>
