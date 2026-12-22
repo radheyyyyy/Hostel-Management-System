@@ -51,6 +51,14 @@
           <span class="icon">⏱️</span>
           <span>Night Attendance</span>
         </a>
+        <a class="nav-item" href="entry-exit-warden.html">
+          <span class="icon">📡</span>
+          <span>RFID Entry / Exit</span>
+        </a>
+        <a class="nav-item" href="rfid-scanner.html">
+          <span class="icon">🔍</span>
+          <span>RFID Gate Scanner</span>
+        </a>
       </nav>
 
       <div class="sidebar-footer">
@@ -719,7 +727,7 @@
       if (tabId === 'attendance') loadAttendance();
     }
 
-    document.querySelectorAll('.nav-item').forEach(item => {
+    document.querySelectorAll('.nav-item[data-tab]').forEach(item => {
       item.addEventListener('click', () => switchTab(item.dataset.tab));
     });
 
